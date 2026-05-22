@@ -34,11 +34,13 @@ export function MotivationWidget() {
 
       <button
         onClick={rotate}
-        className="group inline-flex w-auto self-start items-center justify-center gap-1.5 rounded-full border border-cyan-300/20 bg-gradient-to-r from-cyan-400/15 to-blue-500/15 px-3 py-2 text-xs font-semibold text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-300/35 hover:from-cyan-400/20 hover:to-blue-500/18 hover:text-white"
+        className="group ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/60 bg-white/8 text-white shadow-[0_0_14px_rgba(255,255,255,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:border-white hover:bg-white/14 hover:shadow-[0_0_18px_rgba(255,255,255,0.18)]"
         title="Next quote"
       >
-        <RefreshCw size={12} className="transition-transform duration-200 group-hover:rotate-90" />
-        <span>New quote</span>
+        <RefreshCw
+          size={14}
+          className="transition-transform duration-200 group-hover:rotate-90"
+        />
       </button>
     </div>
   );
