@@ -1,0 +1,44 @@
+export interface Topic {
+  id: string;
+  name: string;
+  hours: number;
+  note?: string;
+  done?: boolean;
+  revised?: boolean;
+}
+
+export interface Exam {
+  id: string;
+  name: string;
+  day: string;
+  color: string;
+  topics: Topic[];
+}
+
+export interface RevisionReminder {
+  examId: string;
+  topicId: string;
+  topicName: string;
+  examName: string;
+  dueDate: string; // ISO date string
+}
+
+export interface AppState {
+  exams: Exam[];
+  reminders: RevisionReminder[];
+  lastOpened: string; // ISO timestamp
+}
+
+export type View = "dashboard" | "exam" | "timer";
+
+export interface TimerState {
+  examId: string;
+  topicId: string;
+  topicName: string;
+  examName: string;
+  examColor: string;
+  duration: number; // minutes
+  timeLeft: number; // seconds
+  running: boolean;
+  completed: boolean;
+}
