@@ -57,24 +57,55 @@ export function PomodoroTimer({
   }
 
   useEffect(() => {
-    if (timer.running && !timer.completed) {
-      intervalRef.current = setInterval(() => {
-        onUpdate({ timeLeft: Math.max(0, timer.timeLeft - 1) });
-        if (timer.timeLeft <= 1) {
-          clearInterval(intervalRef.current!);
-          onUpdate({ running: false, completed: true });
-          playPing();
-          const msg = COMPLETION_MESSAGES[Math.floor(Math.random() * COMPLETION_MESSAGES.length)];
-          setCompletionMsg(msg());
-        }
-      }, 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+    if (intervalRef.current) clearInterval(intervalRef.current);
+
+    if (!timer.running || timer.completed || timer.endsAt == null) {
+      return;
     }
+
+    const syncRemainingTime = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((timer.endsAt! - Date.now()) / 1000),
+      );
+
+      if (remaining <= 0) {
+        onUpdate({
+          timeLeft: 0,
+          running: false,
+          completed: true,
+          endsAt: null,
+        });
+        playPing();
+        const msg =
+          COMPLETION_MESSAGES[
+            Math.floor(Math.random() * COMPLETION_MESSAGES.length)
+          ];
+        setCompletionMsg(msg());
+        return;
+      }
+
+      onUpdate({ timeLeft: remaining });
+    };
+
+    syncRemainingTime();
+    intervalRef.current = setInterval(syncRemainingTime, 1000);
+
+    const handleResume = () => {
+      if (document.visibilityState === "visible") {
+        syncRemainingTime();
+      }
+    };
+
+    window.addEventListener("focus", handleResume);
+    document.addEventListener("visibilitychange", handleResume);
+
     return () => {
+      window.removeEventListener("focus", handleResume);
+      document.removeEventListener("visibilitychange", handleResume);
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [timer.running, timer.timeLeft, timer.completed]);
+  }, [timer.running, timer.completed, timer.endsAt]);
 
   function playPing() {
     try {
@@ -96,7 +127,16 @@ export function PomodoroTimer({
 
   function toggleRunning() {
     if (timer.completed) return;
-    onUpdate({ running: !timer.running });
+
+    if (timer.running) {
+      onUpdate({ running: false, endsAt: null });
+      return;
+    }
+
+    onUpdate({
+      running: true,
+      endsAt: Date.now() + timer.timeLeft * 1000,
+    });
   }
 
   function resetTimer(dur?: number) {
@@ -104,6 +144,7 @@ export function PomodoroTimer({
     onUpdate({
       duration: d,
       timeLeft: d * 60,
+      endsAt: null,
       running: false,
       completed: false,
     });
@@ -119,9 +160,12 @@ export function PomodoroTimer({
     const minutesValue = Number.parseInt(customMinutes, 10);
     const secondsValue = Number.parseInt(customSeconds, 10);
 
-    const safeHours = Number.isFinite(hoursValue) && hoursValue > 0 ? hoursValue : 0;
-    const safeMinutes = Number.isFinite(minutesValue) && minutesValue > 0 ? minutesValue : 0;
-    const safeSeconds = Number.isFinite(secondsValue) && secondsValue > 0 ? secondsValue : 0;
+    const safeHours =
+      Number.isFinite(hoursValue) && hoursValue > 0 ? hoursValue : 0;
+    const safeMinutes =
+      Number.isFinite(minutesValue) && minutesValue > 0 ? minutesValue : 0;
+    const safeSeconds =
+      Number.isFinite(secondsValue) && secondsValue > 0 ? secondsValue : 0;
     const totalSeconds = safeHours * 3600 + safeMinutes * 60 + safeSeconds;
 
     if (totalSeconds < 1) return;
@@ -129,6 +173,7 @@ export function PomodoroTimer({
     onUpdate({
       duration: totalSeconds / 60,
       timeLeft: totalSeconds,
+      endsAt: null,
       running: false,
       completed: false,
     });

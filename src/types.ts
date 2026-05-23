@@ -27,6 +27,7 @@ export interface AppState {
   exams: Exam[];
   reminders: RevisionReminder[];
   lastOpened: string; // ISO timestamp
+  timerState: TimerState | null;
 }
 
 export type View = "dashboard" | "exam" | "timer";
@@ -39,6 +40,7 @@ export interface TimerState {
   examColor: string;
   duration: number; // minutes
   timeLeft: number; // seconds
+  endsAt: number | null;
   running: boolean;
   completed: boolean;
 }

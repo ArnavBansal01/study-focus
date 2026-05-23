@@ -39,6 +39,7 @@ function getInitialTimer(
     examColor: exam.color,
     duration: 25,
     timeLeft: 25 * 60,
+    endsAt: null,
     running: false,
     completed: false,
   };
@@ -49,9 +50,15 @@ export default function App() {
   const [prevLastOpened] = useState(() => state.lastOpened);
   const [isBooting, setIsBooting] = useState(true);
   const [pepMessage, setPepMessage] = useState("");
-  const [view, setView] = useState<View>("dashboard");
-  const [activeExamId, setActiveExamId] = useState<string | null>(null);
-  const [timerState, setTimerState] = useState<TimerState | null>(null);
+  const [view, setView] = useState<View>(
+    state.timerState ? "timer" : "dashboard",
+  );
+  const [activeExamId, setActiveExamId] = useState<string | null>(
+    () => state.timerState?.examId ?? null,
+  );
+  const [timerState, setTimerState] = useState<TimerState | null>(
+    state.timerState,
+  );
 
   useEffect(() => {
     if (!pepMessage) return;
@@ -83,6 +90,15 @@ export default function App() {
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    setState((s) => {
+      if (s.timerState === timerState) return s;
+      const next = { ...s, timerState };
+      saveState(next);
+      return next;
+    });
+  }, [timerState]);
 
   function handleToggleTopic(examId: string, topicId: string, done: boolean) {
     updateState((s) => ({
@@ -179,7 +195,9 @@ export default function App() {
   }
 
   function handleStartTimer(examId: string, topic: Topic) {
-    setTimerState(getInitialTimer(examId, topic.id, state));
+    const nextTimer = getInitialTimer(examId, topic.id, state);
+    setActiveExamId(examId);
+    setTimerState(nextTimer);
     setView("timer");
   }
 
@@ -188,6 +206,7 @@ export default function App() {
   }
 
   function handleTimerComplete() {
+    setTimerState(null);
     setView("exam");
   }
 

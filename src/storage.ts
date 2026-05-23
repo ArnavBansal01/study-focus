@@ -1,5 +1,5 @@
 import { DEFAULT_EXAMS } from "./data";
-import type { AppState, RevisionReminder } from "./types";
+import type { AppState, RevisionReminder, TimerState } from "./types";
 
 const STORAGE_KEY = "grindmode_state";
 
@@ -16,6 +16,7 @@ export function loadState(): AppState {
       ),
       reminders: parsed.reminders ?? [],
       lastOpened: parsed.lastOpened ?? new Date().toISOString(),
+      timerState: normalizeTimerState(parsed.timerState ?? null),
     };
   } catch {
     return getDefaultState();
@@ -35,6 +36,16 @@ function getDefaultState(): AppState {
     exams: DEFAULT_EXAMS,
     reminders: [],
     lastOpened: new Date().toISOString(),
+    timerState: null,
+  };
+}
+
+function normalizeTimerState(timerState: TimerState | null): TimerState | null {
+  if (!timerState) return null;
+
+  return {
+    ...timerState,
+    endsAt: typeof timerState.endsAt === "number" ? timerState.endsAt : null,
   };
 }
 
