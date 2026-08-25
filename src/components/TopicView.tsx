@@ -7,8 +7,10 @@ import {
   Plus,
   Play,
   Trash2,
+  Edit2,
 } from "lucide-react";
 import type { Exam, Topic, RevisionReminder } from "../types";
+import { getExamDayLabel } from "../storage";
 
 interface TopicViewProps {
   exam: Exam;
@@ -20,6 +22,7 @@ interface TopicViewProps {
   onStartTimer: (topic: Topic) => void;
   onSetReminder: (topic: Topic, days: number) => void;
   reminders: RevisionReminder[];
+  onEditExam?: () => void;
 }
 
 export function TopicView({
@@ -32,6 +35,7 @@ export function TopicView({
   onStartTimer,
   onSetReminder,
   reminders,
+  onEditExam,
 }: TopicViewProps) {
   const [addingTopic, setAddingTopic] = useState(false);
   const [newTopicName, setNewTopicName] = useState("");
@@ -163,8 +167,17 @@ export function TopicView({
               {exam.name}
             </h2>
             <span className="text-slate-500 text-sm break-words">
-              — {exam.day}
+              — {getExamDayLabel(exam.day)}
             </span>
+            {onEditExam && (
+              <button
+                onClick={onEditExam}
+                className="p-1 rounded-lg border border-slate-700 bg-[#111d35] text-slate-400 hover:text-white hover:border-slate-500 transition-colors shrink-0 ml-1.5"
+                title="Edit Exam"
+              >
+                <Edit2 size={12} />
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap gap-4 sm:gap-5 mt-3 min-w-0">
             <div>

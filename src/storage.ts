@@ -1,5 +1,14 @@
-import { DEFAULT_EXAMS } from "./data";
+import { DEFAULT_EXAMS, MOTIVATION_LINES } from "./data";
 import type { AppState, RevisionReminder, TimerState } from "./types";
+
+export function shuffleIndices(length: number): number[] {
+  const arr = Array.from({ length }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 const STORAGE_KEY = "grindmode_state";
 
@@ -10,13 +19,64 @@ export function loadState(): AppState {
       return getDefaultState();
     }
     const parsed = JSON.parse(raw) as AppState;
+    const defaults = getDefaultState();
+    
+    // Check if daily goals or mission reset date needs resetting
+    const todayStr = new Date().toDateString();
+    let dailyGoals = parsed.dailyGoals ?? defaults.dailyGoals;
+    let completedDailyMission = parsed.completedDailyMission ?? false;
+    let lastMissionResetDate = parsed.lastMissionResetDate ?? defaults.lastMissionResetDate;
+
+    if (lastMissionResetDate !== todayStr) {
+      dailyGoals = dailyGoals.map((g) => ({ ...g, done: false }));
+      completedDailyMission = false;
+      lastMissionResetDate = todayStr;
+    }
+
+    let quoteIndexQueue = parsed.quoteIndexQueue;
+    let currentQuoteIndex = parsed.currentQuoteIndex;
+    if (!quoteIndexQueue || quoteIndexQueue.length === 0 || currentQuoteIndex === undefined) {
+      const q = shuffleIndices(MOTIVATION_LINES.length);
+      currentQuoteIndex = q.pop() ?? 0;
+      quoteIndexQueue = q;
+    }
+
+    // Clean up exam dates:
+    // 1. Reset days of week ("Monday", "Tuesday", etc.)
+    // 2. Reset past dates automatically as they are over
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const daysOfWeek = [
+      "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+      "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
+    ];
+
+    const exams = (parsed.exams ?? DEFAULT_EXAMS).map((exam) => {
+      let day = exam.day ?? "";
+      if (daysOfWeek.includes(day)) {
+        day = "";
+      } else if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
+        const examDate = new Date(`${day}T00:00:00`);
+        examDate.setHours(0, 0, 0, 0);
+        if (examDate < today) {
+          day = ""; // Exam date has passed, reset to empty
+        }
+      }
+      return { ...exam, day };
+    });
+
     return {
-      exams: (parsed.exams ?? DEFAULT_EXAMS).map((exam) =>
-        exam.id === "pharma" ? { ...exam, day: "2026-05-30" } : exam,
-      ),
+      exams,
       reminders: parsed.reminders ?? [],
       lastOpened: parsed.lastOpened ?? new Date().toISOString(),
       timerState: normalizeTimerState(parsed.timerState ?? null),
+      dailyGoals,
+      currentMood: parsed.currentMood ?? "confident",
+      completedDailyMission,
+      lastMissionResetDate,
+      quoteIndexQueue,
+      currentQuoteIndex,
     };
   } catch {
     return getDefaultState();
@@ -32,11 +92,24 @@ export function touchLastOpened(state: AppState): AppState {
 }
 
 function getDefaultState(): AppState {
+  const q = shuffleIndices(MOTIVATION_LINES.length);
+  const currentQuoteIndex = q.pop() ?? 0;
   return {
     exams: DEFAULT_EXAMS,
     reminders: [],
     lastOpened: new Date().toISOString(),
     timerState: null,
+    dailyGoals: [
+      { id: "g1", name: "Drink 2L Water 💧", done: false },
+      { id: "g2", name: "Don't open Instagram/Social Media 📵", done: false },
+      { id: "g3", name: "Revise at least 1 topic from yesterday 🧠", done: false },
+      { id: "g4", name: "Eat healthy snacks (not just kurkure!) 🍏", done: false },
+    ],
+    currentMood: "confident",
+    completedDailyMission: false,
+    lastMissionResetDate: new Date().toDateString(),
+    quoteIndexQueue: q,
+    currentQuoteIndex: currentQuoteIndex,
   };
 }
 
@@ -87,6 +160,7 @@ export function getLastOpenedLabel(lastOpened: string): string {
 }
 
 export function getDaysUntilExam(day: string): number {
+  if (!day) return 999;
   const dateMatch = /^\d{4}-\d{2}-\d{2}$/.test(day);
   if (dateMatch) {
     const today = new Date();
@@ -94,7 +168,7 @@ export function getDaysUntilExam(day: string): number {
     const examDate = new Date(`${day}T00:00:00`);
     examDate.setHours(0, 0, 0, 0);
     const diffMs = examDate.getTime() - today.getTime();
-    return Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+    return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
   }
 
   const days = [
@@ -115,6 +189,7 @@ export function getDaysUntilExam(day: string): number {
 }
 
 export function getExamDayLabel(day: string): string {
+  if (!day) return "Date Unset";
   if (/^\d{4}-\d{2}-\d{2}$/.test(day)) {
     const examDate = new Date(`${day}T00:00:00`);
     return new Intl.DateTimeFormat("en-US", {

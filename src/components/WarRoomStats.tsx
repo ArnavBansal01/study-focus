@@ -1,6 +1,6 @@
 import { Target, Clock, Zap } from "lucide-react";
 import type { Exam } from "../types";
-import { getDaysUntilExam, getExamDayLabel } from "../storage";
+import { getDaysUntilExam } from "../storage";
 
 interface WarRoomStatsProps {
   exams: Exam[];
@@ -17,7 +17,9 @@ export function WarRoomStats({ exams }: WarRoomStatsProps) {
   const remainingHours = totalHours - doneHours;
 
   const nextExam = exams
+    .filter((e) => e.day)
     .map((e) => ({ ...e, daysLeft: getDaysUntilExam(e.day) }))
+    .filter((e) => e.daysLeft >= 0)
     .sort((a, b) => a.daysLeft - b.daysLeft)[0];
 
   return (
@@ -30,29 +32,6 @@ export function WarRoomStats({ exams }: WarRoomStatsProps) {
             "radial-gradient(ellipse 60% 80% at 50% 0%, rgba(59,130,246,0.08) 0%, transparent 70%)",
         }}
       />
-
-      {/* Next exam alert */}
-      {nextExam && nextExam.daysLeft <= 1 && (
-        <div
-          className="mb-4 flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl border"
-          style={{
-            backgroundColor: `${nextExam.color}10`,
-            borderColor: `${nextExam.color}40`,
-          }}
-        >
-          <Zap size={16} style={{ color: nextExam.color }} />
-          <span
-            className="text-sm font-semibold break-words"
-            style={{ color: nextExam.color }}
-          >
-            {nextExam.name} is {nextExam.daysLeft === 0 ? "TODAY" : "TOMORROW"}{" "}
-            — {getExamDayLabel(nextExam.day)}
-          </span>
-          <span className="ml-0 sm:ml-auto text-xs font-mono-stat text-red-400 font-bold animate-pulse">
-            URGENT
-          </span>
-        </div>
-      )}
 
       {/* Stats grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">

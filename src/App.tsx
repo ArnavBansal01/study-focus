@@ -1,18 +1,24 @@
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, MessageCircle, Sparkles, Zap } from "lucide-react";
+import { Loader2, MessageCircle, Sparkles, Zap, Plus } from "lucide-react";
 import { ExamCard } from "./components/ExamCard";
 import { TopicView } from "./components/TopicView";
 import { PomodoroTimer } from "./components/PomodoroTimer";
 import { WarRoomStats } from "./components/WarRoomStats";
 import { MotivationWidget } from "./components/MotivationWidget";
 import { RevisionBanner } from "./components/RevisionBanner";
+import { DailyGoalsWidget } from "./components/DailyGoalsWidget";
+import { EditExamModal } from "./components/EditExamModal";
+import { AddExamModal } from "./components/AddExamModal";
+import { SparkleShower } from "./components/SparkleShower";
 import {
   loadState,
   saveState,
   touchLastOpened,
   getDueReminders,
   getLastOpenedLabel,
+  shuffleIndices,
 } from "./storage";
+import { MOTIVATION_LINES } from "./data";
 import type {
   AppState,
   Topic,
@@ -21,7 +27,10 @@ import type {
   View,
 } from "./types";
 
-const WHATSAPP_LINK = "https://wa.me/919812138798";
+
+
+const WHATSAPP_MESSAGE = "YOO What is up !!";
+const WHATSAPP_LINK = `https://wa.me/919812138798?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
 const OWNER_NAME = "Sania";
 
 function getInitialTimer(
@@ -51,7 +60,7 @@ export default function App() {
   const [isBooting, setIsBooting] = useState(true);
   const [pepMessage, setPepMessage] = useState("");
   const [view, setView] = useState<View>(
-    state.timerState ? "timer" : "dashboard",
+    state.timerState && state.timerState.running ? "timer" : "dashboard",
   );
   const [activeExamId, setActiveExamId] = useState<string | null>(
     () => state.timerState?.examId ?? null,
@@ -59,6 +68,12 @@ export default function App() {
   const [timerState, setTimerState] = useState<TimerState | null>(
     state.timerState,
   );
+  const [editingExamId, setEditingExamId] = useState<string | null>(null);
+  const [showAddExamModal, setShowAddExamModal] = useState(false);
+  const [showStressedModal, setShowStressedModal] = useState(false);
+  const [showSleepyModal, setShowSleepyModal] = useState(false);
+  const [showSparkles, setShowSparkles] = useState(false);
+  const [sparkleKey, setSparkleKey] = useState(0);
 
   useEffect(() => {
     if (!pepMessage) return;
@@ -194,6 +209,92 @@ export default function App() {
     }));
   }
 
+  function handleEditExam(examId: string, name: string, day: string, color: string) {
+    updateState((s) => ({
+      ...s,
+      exams: s.exams.map((e) =>
+        e.id === examId ? { ...e, name, day, color } : e
+      ),
+    }));
+    setEditingExamId(null);
+  }
+
+  function handleAddExam(name: string, day: string, color: string) {
+    const id = `exam-${Date.now()}`;
+    updateState((s) => ({
+      ...s,
+      exams: [...s.exams, { id, name, day, color, topics: [] }],
+    }));
+    setShowAddExamModal(false);
+  }
+
+  function handleDeleteExam(examId: string) {
+    updateState((s) => ({
+      ...s,
+      exams: s.exams.filter((e) => e.id !== examId),
+      reminders: s.reminders.filter((r) => r.examId !== examId),
+    }));
+    setEditingExamId(null);
+    setActiveExamId(null);
+    setView("dashboard");
+  }
+
+  const handleRotateQuote = useCallback(() => {
+    updateState((s) => {
+      let queue = [...(s.quoteIndexQueue ?? [])];
+      if (queue.length === 0) {
+        queue = shuffleIndices(MOTIVATION_LINES.length);
+      }
+      const nextIdx = queue.pop() ?? 0;
+      return {
+        ...s,
+        quoteIndexQueue: queue,
+        currentQuoteIndex: nextIdx,
+      };
+    });
+  }, []);
+
+  function handleToggleDailyGoal(id: string) {
+    updateState((s) => ({
+      ...s,
+      dailyGoals: (s.dailyGoals ?? []).map((g) =>
+        g.id === id ? { ...g, done: !g.done } : g
+      ),
+    }));
+  }
+
+  function handleAddDailyGoal(name: string) {
+    const id = `g-${Date.now()}`;
+    updateState((s) => ({
+      ...s,
+      dailyGoals: [...(s.dailyGoals ?? []), { id, name, done: false }],
+    }));
+  }
+
+  function handleDeleteDailyGoal(id: string) {
+    updateState((s) => ({
+      ...s,
+      dailyGoals: (s.dailyGoals ?? []).filter((g) => g.id !== id),
+    }));
+  }
+
+  function handleMoodChange(mood: string) {
+    updateState((s) => ({
+      ...s,
+      currentMood: mood,
+    }));
+
+    // If stressed or sleepy, show custom popups! Otherwise (confident or chips), show confetti!
+    if (mood === "stressed") {
+      setShowStressedModal(true);
+    } else if (mood === "sleepy") {
+      setShowSleepyModal(true);
+    } else {
+      setShowSparkles(true);
+      setSparkleKey((prev) => prev + 1); // Forces remount of SparkleShower to restart confetti immediately
+    }
+  }
+
   function handleStartTimer(examId: string, topic: Topic) {
     const nextTimer = getInitialTimer(examId, topic.id, state);
     setActiveExamId(examId);
@@ -201,11 +302,16 @@ export default function App() {
     setView("timer");
   }
 
+  // Save state on every change
   function handleTimerUpdate(updates: Partial<TimerState>) {
     setTimerState((t) => (t ? { ...t, ...updates } : t));
   }
 
   function handleTimerComplete() {
+    updateState((s) => ({
+      ...s,
+      completedDailyMission: true,
+    }));
     setTimerState(null);
     setView("exam");
   }
@@ -260,7 +366,14 @@ export default function App() {
               setView("exam");
             }}
             onDismissReminder={handleDismissReminder}
-            onPepTap={() => setPepMessage("You\'ve got this")}
+            onPepTap={() => setPepMessage("You've got this")}
+            onMoodChange={handleMoodChange}
+            onToggleDailyGoal={handleToggleDailyGoal}
+            onAddDailyGoal={handleAddDailyGoal}
+            onDeleteDailyGoal={handleDeleteDailyGoal}
+            onEditExamCard={(id) => setEditingExamId(id)}
+            onAddExamClick={() => setShowAddExamModal(true)}
+            onRotateQuote={handleRotateQuote}
           />
         )}
 
@@ -285,6 +398,7 @@ export default function App() {
               handleSetReminder(activeExam.id, topic, days)
             }
             reminders={state.reminders}
+            onEditExam={() => setEditingExamId(activeExam.id)}
           />
         )}
 
@@ -297,6 +411,83 @@ export default function App() {
           />
         )}
       </main>
+
+      {editingExamId && state.exams.find((e) => e.id === editingExamId) && (
+        <EditExamModal
+          exam={state.exams.find((e) => e.id === editingExamId)!}
+          onSave={handleEditExam}
+          onClose={() => setEditingExamId(null)}
+          onDelete={handleDeleteExam}
+        />
+      )}
+
+      {showAddExamModal && (
+        <AddExamModal
+          onSave={handleAddExam}
+          onClose={() => setShowAddExamModal(false)}
+        />
+      )}
+
+      {/* Stressed Modal */}
+      {showStressedModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-sm rounded-2xl border border-cyan-400/30 bg-[#0d1526] p-6 shadow-[0_0_50px_rgba(34,211,238,0.25)] text-center text-white relative overflow-hidden animate-scale-up">
+            <div className="absolute -left-10 -top-10 w-32 h-32 rounded-full bg-cyan-400/10 blur-2xl" />
+            <div className="absolute -right-10 -bottom-10 w-32 h-32 rounded-full bg-cyan-400/10 blur-2xl" />
+            
+            <span className="text-4xl block mb-4">🩺</span>
+            <p className="text-lg font-bold font-outfit text-white tracking-tight leading-relaxed select-none">
+              What should i say??,
+            </p>
+            <p className="text-xl font-extrabold font-mono-stat text-cyan-300 tracking-wider leading-relaxed mt-2 uppercase select-none">
+              THIS TOO SHALL PASS!!
+            </p>
+            <p className="text-xs text-slate-400 leading-normal mt-3.5 italic select-none">
+              😂
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowStressedModal(false)}
+              className="mt-6 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-white text-xs font-bold transition-all duration-200 shadow-[0_0_18px_rgba(59,130,246,0.2)]"
+            >
+              Okay, let's study!
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Sleepy Modal */}
+      {showSleepyModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-sm rounded-2xl border border-cyan-400/30 bg-[#0d1526] p-6 shadow-[0_0_50px_rgba(34,211,238,0.25)] text-center text-white relative overflow-hidden animate-scale-up">
+            <div className="absolute -left-10 -top-10 w-32 h-32 rounded-full bg-cyan-400/10 blur-2xl" />
+            <div className="absolute -right-10 -bottom-10 w-32 h-32 rounded-full bg-cyan-400/10 blur-2xl" />
+            
+            <span className="text-4xl block mb-4">😴</span>
+            <p className="text-lg font-bold font-outfit text-white tracking-tight leading-relaxed select-none">
+              chalo blankets calling you,
+            </p>
+            <p className="text-xl font-extrabold font-mono-stat text-cyan-300 tracking-wider leading-relaxed mt-2 uppercase select-none">
+              GO BACK TO SLEEP
+            </p>
+            <p className="text-xs text-slate-400 leading-normal mt-3.5 italic select-none">
+              (...and let Microbiology steal your gold medal. Sleep tight, doctor! 😂)
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowSleepyModal(false)}
+              className="mt-6 w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-white text-xs font-bold transition-all duration-200 shadow-[0_0_18px_rgba(59,130,246,0.2)]"
+            >
+              Okay, let's study!
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Birthday Confetti Showers */}
+      {showSparkles && (
+        <SparkleShower key={sparkleKey} onComplete={() => setShowSparkles(false)} />
+      )}
     </div>
   );
 }
@@ -394,6 +585,13 @@ interface DashboardViewProps {
   onOpenExam: (id: string) => void;
   onDismissReminder: (r: RevisionReminder) => void;
   onPepTap: () => void;
+  onMoodChange: (mood: string) => void;
+  onToggleDailyGoal: (id: string) => void;
+  onAddDailyGoal: (name: string) => void;
+  onDeleteDailyGoal: (id: string) => void;
+  onEditExamCard: (id: string) => void;
+  onAddExamClick: () => void;
+  onRotateQuote: () => void;
 }
 
 function DashboardView({
@@ -404,7 +602,16 @@ function DashboardView({
   onOpenExam,
   onDismissReminder,
   onPepTap,
+  onMoodChange,
+  onToggleDailyGoal,
+  onAddDailyGoal,
+  onDeleteDailyGoal,
+  onEditExamCard,
+  onAddExamClick,
+  onRotateQuote,
 }: DashboardViewProps) {
+  const goals = state.dailyGoals ?? [];
+
   return (
     <div className="min-w-0">
       {/* Revision banners */}
@@ -415,23 +622,45 @@ function DashboardView({
 
       {/* Motivation widget */}
       <div className="mb-6">
-        <MotivationWidget />
+        <MotivationWidget
+          currentMood={state.currentMood ?? "confident"}
+          currentQuoteIndex={state.currentQuoteIndex}
+          onMoodChange={onMoodChange}
+          onRotateQuote={onRotateQuote}
+        />
       </div>
+
+      {/* Daily checklist */}
+      <DailyGoalsWidget
+        goals={goals}
+        onToggleGoal={onToggleDailyGoal}
+        onAddGoal={onAddDailyGoal}
+        onDeleteGoal={onDeleteDailyGoal}
+      />
 
       {/* Exam cards */}
       <div className="mb-2">
         <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-600 mb-3">
           Your Exams
         </h2>
-        <div className="space-y-3">
+        <div className="space-y-3 mb-4">
           {state.exams.map((exam) => (
             <ExamCard
               key={exam.id}
               exam={exam}
               onClick={() => onOpenExam(exam.id)}
+              onEdit={() => onEditExamCard(exam.id)}
             />
           ))}
         </div>
+
+        <button
+          onClick={onAddExamClick}
+          className="w-full flex items-center justify-center gap-2 py-4 rounded-xl border border-dashed border-blue-500/20 bg-[#0d1526]/50 text-blue-400 hover:bg-blue-500/10 hover:border-blue-500/35 hover:text-blue-300 transition-all duration-200 text-sm font-semibold shadow-[0_0_18px_rgba(59,130,246,0.02)]"
+        >
+          <Plus size={15} />
+          <span>Add New Subject</span>
+        </button>
       </div>
 
       {/* Footer */}

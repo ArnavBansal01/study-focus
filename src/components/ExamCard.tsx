@@ -1,13 +1,14 @@
-import { ChevronRight, Clock } from "lucide-react";
+import { ChevronRight, Clock, Edit2 } from "lucide-react";
 import type { Exam } from "../types";
 import { getDaysUntilExam, getExamDayLabel } from "../storage";
 
 interface ExamCardProps {
   exam: Exam;
   onClick: () => void;
+  onEdit?: (e: React.MouseEvent) => void;
 }
 
-export function ExamCard({ exam, onClick }: ExamCardProps) {
+export function ExamCard({ exam, onClick, onEdit }: ExamCardProps) {
   const totalTopics = exam.topics.length;
   const doneTopics = exam.topics.filter((t) => t.done).length;
   const totalHours = exam.topics.reduce((s, t) => s + t.hours, 0);
@@ -15,16 +16,29 @@ export function ExamCard({ exam, onClick }: ExamCardProps) {
     .filter((t) => t.done)
     .reduce((s, t) => s + t.hours, 0);
   const progress = totalTopics > 0 ? (doneTopics / totalTopics) * 100 : 0;
-  const daysLeft = getDaysUntilExam(exam.day);
+  
+  const isDateSet = !!exam.day;
+  const daysLeft = isDateSet ? getDaysUntilExam(exam.day) : 999;
 
-  const urgency =
-    daysLeft === 0 ? "TODAY" : daysLeft === 1 ? "TOMORROW" : `${daysLeft}d`;
-  const urgencyColor =
-    daysLeft === 0
+  const urgency = !isDateSet
+    ? "NO DATE"
+    : daysLeft === 0
+      ? "TODAY"
+      : daysLeft === 1
+        ? "TOMORROW"
+        : daysLeft < 0
+          ? "OVERDUE"
+          : `${daysLeft}d`;
+
+  const urgencyColor = !isDateSet
+    ? "bg-slate-500/10 text-slate-400 border border-slate-500/20"
+    : daysLeft === 0
       ? "bg-red-500/20 text-red-400 border border-red-500/40"
       : daysLeft === 1
         ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
-        : "bg-blue-500/10 text-blue-400 border border-blue-500/20";
+        : daysLeft < 0
+          ? "bg-rose-500/20 text-rose-400 border border-rose-500/40"
+          : "bg-blue-500/10 text-blue-400 border border-blue-500/20";
 
   return (
     <button
@@ -65,10 +79,24 @@ export function ExamCard({ exam, onClick }: ExamCardProps) {
               {exam.name}
             </h3>
           </div>
-          <ChevronRight
-            size={18}
-            className="text-blue-400 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-200 mt-1 self-start sm:self-auto"
-          />
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+            {onEdit && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(e);
+                }}
+                className="p-1.5 rounded-lg border border-slate-800 bg-[#111d35] text-slate-400 hover:text-white hover:border-slate-500 transition-colors"
+                title="Edit Exam"
+              >
+                <Edit2 size={13} />
+              </button>
+            )}
+            <ChevronRight
+              size={18}
+              className="text-blue-400 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-200"
+            />
+          </div>
         </div>
 
         {/* Stats row */}

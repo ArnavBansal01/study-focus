@@ -4,7 +4,7 @@ export const DEFAULT_EXAMS: Exam[] = [
   {
     id: "patho",
     name: "Pathology",
-    day: "Monday",
+    day: "",
     color: "#ef4444",
     topics: [
       { id: "bv", name: "Blood Vessels", hours: 1 },
@@ -22,14 +22,14 @@ export const DEFAULT_EXAMS: Exam[] = [
   {
     id: "fmt",
     name: "FMT",
-    day: "Tuesday",
+    day: "",
     color: "#f59e0b",
     topics: [],
   },
   {
     id: "micro",
     name: "Microbiology",
-    day: "Thursday",
+    day: "",
     color: "#10b981",
     topics: [
       { id: "cvs", name: "CVS", hours: 0, note: "ho jayega" },
@@ -41,7 +41,7 @@ export const DEFAULT_EXAMS: Exam[] = [
   {
     id: "pharma",
     name: "Pharmacology",
-    day: "2026-05-30",
+    day: "",
     color: "#8b5cf6",
     topics: [
       { id: "cvs", name: "CVS", hours: 1.5, note: "asaan" },
@@ -66,9 +66,8 @@ export const DEFAULT_EXAMS: Exam[] = [
 ];
 
 export const MOTIVATION_LINES = [
-  "You have 3 days. Stop reading this. Go.",
- "wattpad novel baad me pdhlenaa .\npriorities, saniaaa.",
-  "“Every study session with you starts with notes and ends with ‘sona hai mene’.",
+  "wattpad novel baad me pdhlenaa .\npriorities, saniaaa prioritiesssssss.",
+  "“Every study session with you starts with notes and ends with ‘sona hai yaar mene’.",
   "neend aa rahi hai abhi?\ngirl it's 4pm.\n25 min padh le, phir so jaana —\nmain judge nahi karunga. zyada. pakkaa",
   "'bhukh nahi hai'\n*simultaneously eyeing yellow chips*\nek topic. phir poora packet. deal pakka.",
   "sona hai?\nvalid. sab ko sona hai.\ndoctor banne ka sapna tha ya neend poori karne ka?\nbas ek ghanta. phir blanket teri.",
@@ -77,9 +76,28 @@ export const MOTIVATION_LINES = [
   "okay but real talk —\ntu capable hai, syllabus nahi.\nab band kar ye widget aur padh.",
   "Patho + Pharma + Micro. All in one week. Start now.",
   "\"bhukh nahi hai\" bolke bhi chips/kurkure ka packet dhund leti hai tu har baar.",
-
-
   
+  "you and Micro have a complicated relationship —\nyou keep opening the notes,\nnotes keep closing your eyes.",
+  "ngl prettyyyy girl thiss is unfairrrr —\nlooks and brain dono nahi milne chahiye kisi ek insaan ko.\nbut here we are, so use both.",
+  "agar sona hi hai toh at least ek sapna dekh —\nwhite coat, stethoscope, aur Maldives mein\n'I actually deserve this break' wali feeling.",
+  "saniaa imagine the feeling, you are enjoying with your family, \n that feeling where u are not stressed knowing you gave your best in your exam, hmmm satisfying right? now go give your best in your exam.",
+  "Sania, do you know what has a 100% chance of getting your attention? A Wattpad page. Let’s redirect that attention to Pharma now.",
+  "Pathology concepts are tough, but you making cute excuses is even tougher to compete with. Let's finish one topic!",
+  "You said 'not hungry' three minutes before opening a family-size Kurkure. Bold strategy. Now open the notes too.",
+  "Ek taraf Microbiology , ek taraf Maldives — I think both are ocean right??, dive in one, swim in another.",
+  "Cute excuses: A+  but but buttttt Actual studying: incomplete. Grades don't run on vibes, unfortunately.",
+  "Neend, chips, Wattpad novels... the holy trinity of Sania's study sessions. Let's break the cycle for just 25 minutes.",
+  "Pretty girls also clear Patho + Micro exams, you know. You've already got the pretty part down, now let's get the doctor part!",
+  "If studying Pathology made people look half as good as you do, everyone would be a pathologist. Now open the slides.",
+  "Novel-reading speed: 100 pages/hour. Pharma-reading speed: 1 page/2 hours. Let's speed run this chapter, doctor!",
+  "Your friend built this entire app just to see you succeed (and tease you ofc which i love to do LOL). Don't let the effort go to waste, open the notes!",
+  "Just think of every topic covered as a step closer to wearing that white coat. It's going to look amazing on you.",
+  "Ireland ki green fields dekhni hain na?\nthen girll firstly fill those note pages with green tick.",
+  "future doctor Sania, medal-winner Sania, Ireland wali Sania —\nall of them are waiting for you, do it yaar.",
+  "White coat mein tu achhi lagegi ye toh confirmed hai,\nbas coat ke saath 'gold medalist' bhi likha ho\ntoh baat hi kuch aur hai.",
+"'Medalist' aur 'pretty' dono words tere naam ke saath\nsuit karte hain, bas ek already confirmed hai\naur doosra abhi tere haath mein hai.",
+"Neend aari merko bhi, baaki ke quotes baad me likhuga 😂, tune ni sona, me to so hi skta hu, good nini",
+"Cold coffee peele, i just had cold coffee now, Fuck bhai kya likhra, \n pdhlee saniaaa pdhleee, ye quotes baad me pdhlio"
 ];
 
 export const COMPLETION_MESSAGES = [

@@ -23,11 +23,23 @@ export interface RevisionReminder {
   dueDate: string; // ISO date string
 }
 
+export interface DailyGoal {
+  id: string;
+  name: string;
+  done: boolean;
+}
+
 export interface AppState {
   exams: Exam[];
   reminders: RevisionReminder[];
   lastOpened: string; // ISO timestamp
   timerState: TimerState | null;
+  dailyGoals: DailyGoal[];
+  currentMood?: string;
+  completedDailyMission?: boolean;
+  lastMissionResetDate?: string;
+  quoteIndexQueue: number[];
+  currentQuoteIndex: number;
 }
 
 export type View = "dashboard" | "exam" | "timer";
