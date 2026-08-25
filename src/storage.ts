@@ -104,6 +104,9 @@ function getDefaultState(): AppState {
       { id: "g2", name: "Don't open Instagram/Social Media 📵", done: false },
       { id: "g3", name: "Revise at least 1 topic from yesterday 🧠", done: false },
       { id: "g4", name: "Eat healthy snacks (not just kurkure!) 🍏", done: false },
+      { id: "g5", name: "Sona bhi haii", done: false },
+
+
     ],
     currentMood: "confident",
     completedDailyMission: false,
