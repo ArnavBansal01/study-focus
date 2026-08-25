@@ -34,10 +34,10 @@ export function MotivationWidget({
       {/* Vibe check header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2">
         <div className="flex items-center gap-2">
-          <p className="text-xs text-slate-500">Kindly select your vibe first.</p>
           <span className="text-[0.65rem] uppercase tracking-[0.2em] text-cyan-400 font-bold">
           🩺 Vibe Check
           </span>
+          <p className="text-xs text-slate-500">Kindly select your vibe first.</p>
         </div>
         <div className="flex flex-wrap gap-1">
           {Object.entries(MOOD_NAMES).map(([key, { icon, label }]) => (
