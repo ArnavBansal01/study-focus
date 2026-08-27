@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { Loader2, MessageCircle, Sparkles, Zap, Plus } from "lucide-react";
 import { ExamCard } from "./components/ExamCard";
 import { TopicView } from "./components/TopicView";
@@ -21,10 +22,8 @@ import {
 import { MOTIVATION_LINES } from "./data";
 import type {
   AppState,
-  Topic,
   TimerState,
   RevisionReminder,
-  View,
 } from "./types";
 
 
@@ -33,7 +32,7 @@ const WHATSAPP_MESSAGE = "YOO What is up !!";
 const WHATSAPP_LINK = `https://wa.me/919812138798?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
 const OWNER_NAME = "Sania";
 
-function getInitialTimer(
+function buildFreshTimer(
   examId: string,
   topicId: string,
   state: AppState,
@@ -59,12 +58,6 @@ export default function App() {
   const [prevLastOpened] = useState(() => state.lastOpened);
   const [isBooting, setIsBooting] = useState(true);
   const [pepMessage, setPepMessage] = useState("");
-  const [view, setView] = useState<View>(
-    state.timerState && state.timerState.running ? "timer" : "dashboard",
-  );
-  const [activeExamId, setActiveExamId] = useState<string | null>(
-    () => state.timerState?.examId ?? null,
-  );
   const [timerState, setTimerState] = useState<TimerState | null>(
     state.timerState,
   );
@@ -74,6 +67,8 @@ export default function App() {
   const [showSleepyModal, setShowSleepyModal] = useState(false);
   const [showSparkles, setShowSparkles] = useState(false);
   const [sparkleKey, setSparkleKey] = useState(0);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     if (!pepMessage) return;
@@ -281,8 +276,7 @@ export default function App() {
       reminders: s.reminders.filter((r) => r.examId !== examId),
     }));
     setEditingExamId(null);
-    setActiveExamId(null);
-    setView("dashboard");
+    navigate("/", { replace: true });
   }
 
   const handleRotateQuote = useCallback(() => {
@@ -302,11 +296,13 @@ export default function App() {
 
   // Show a fresh quote whenever the dashboard is opened, including after a reload.
   // The stored queue still prevents repeats until every quote has been shown.
+  const isDashboard = location.pathname === "/";
   useEffect(() => {
-    if (view === "dashboard") {
+    if (isDashboard) {
       handleRotateQuote();
     }
-  }, [view, handleRotateQuote]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDashboard]);
 
   function handleToggleDailyGoal(id: string) {
     updateState((s) => ({
@@ -403,28 +399,10 @@ export default function App() {
     }
   }
 
-  function handleStartTimer(examId: string, topic: Topic) {
-    const nextTimer = getInitialTimer(examId, topic.id, state);
-    setActiveExamId(examId);
-    setTimerState(nextTimer);
-    setView("timer");
-  }
-
   // Save state on every change
   function handleTimerUpdate(updates: Partial<TimerState>) {
     setTimerState((t) => (t ? { ...t, ...updates } : t));
   }
-
-  function handleTimerComplete() {
-    updateState((s) => ({
-      ...s,
-      completedDailyMission: true,
-    }));
-    setTimerState(null);
-    setView("exam");
-  }
-
-  const activeExam = state.exams.find((e) => e.id === activeExamId);
 
   if (isBooting) {
     return <LoadingScreen onContinue={() => setIsBooting(false)} />;
@@ -463,75 +441,69 @@ export default function App() {
 
       {/* Main content */}
       <main className="max-w-2xl mx-auto px-4 py-6 relative z-10">
-        {view === "dashboard" && (
-          <DashboardView
-            state={state}
-            dueReminders={dueReminders}
-            prevLastOpened={prevLastOpened}
-            pepMessage={pepMessage}
-            onOpenExam={(id) => {
-              setActiveExamId(id);
-              setView("exam");
-            }}
-            onDismissReminder={handleDeleteReminder}
-            onSnoozeReminder={handleSnoozeReminder}
-            onPepTap={() => setPepMessage("You've got this")}
-            onMoodChange={handleMoodChange}
-            onToggleDailyGoal={handleToggleDailyGoal}
-            onAddDailyGoal={handleAddDailyGoal}
-            onDeleteDailyGoal={handleDeleteDailyGoal}
-            onEditExamCard={(id) => setEditingExamId(id)}
-            onAddExamClick={() => setShowAddExamModal(true)}
-            onRotateQuote={handleRotateQuote}
-          />
-        )}
-
-        {view === "exam" && activeExam && (
-          <TopicView
-            exam={activeExam}
-            onBack={() => setView("dashboard")}
-            onToggleTopic={(topicId, done) =>
-              handleToggleTopic(activeExam.id, topicId, done)
-            }
-            onToggleRevision={(topicId, revised) =>
-              handleToggleRevision(activeExam.id, topicId, revised)
-            }
-            onAddTopic={(name, hours) =>
-              handleAddTopic(activeExam.id, name, hours)
-            }
-            onDeleteTopic={(topicId) =>
-              handleDeleteTopic(activeExam.id, topicId)
-            }
-            onStartTimer={(topic) => handleStartTimer(activeExam.id, topic)}
-            reminders={state.reminders}
-            onAddReminder={handleAddReminder}
-            onDeleteReminder={handleDeleteReminder}
-            onEditReminder={handleEditReminder}
-            onSnoozeReminder={handleSnoozeReminder}
-            onEditExam={() => setEditingExamId(activeExam.id)}
-            onToggleChecklistItem={(itemId) =>
-              handleToggleChecklistItem(activeExam.id, itemId)
-            }
-            onAddChecklistItem={(name) =>
-              handleAddChecklistItem(activeExam.id, name)
-            }
-            onDeleteChecklistItem={(itemId) =>
-              handleDeleteChecklistItem(activeExam.id, itemId)
-            }
-            onToggleResetChecklistDaily={(enabled) =>
-              handleToggleResetChecklistDaily(activeExam.id, enabled)
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <DashboardView
+                state={state}
+                dueReminders={dueReminders}
+                prevLastOpened={prevLastOpened}
+                pepMessage={pepMessage}
+                onOpenExam={(id) => navigate(`/subject/${id}`)}
+                onDismissReminder={handleDeleteReminder}
+                onSnoozeReminder={handleSnoozeReminder}
+                onPepTap={() => setPepMessage("You've got this")}
+                onMoodChange={handleMoodChange}
+                onToggleDailyGoal={handleToggleDailyGoal}
+                onAddDailyGoal={handleAddDailyGoal}
+                onDeleteDailyGoal={handleDeleteDailyGoal}
+                onEditExamCard={(id) => setEditingExamId(id)}
+                onAddExamClick={() => setShowAddExamModal(true)}
+                onRotateQuote={handleRotateQuote}
+              />
             }
           />
-        )}
-
-        {view === "timer" && timerState && (
-          <PomodoroTimer
-            timer={timerState}
-            onBack={() => setView("exam")}
-            onUpdate={handleTimerUpdate}
-            onComplete={handleTimerComplete}
+          <Route
+            path="/subject/:examId"
+            element={
+              <SubjectPage
+                state={state}
+                timerState={timerState}
+                setTimerState={setTimerState}
+                onToggleTopic={handleToggleTopic}
+                onToggleRevision={handleToggleRevision}
+                onAddTopic={handleAddTopic}
+                onDeleteTopic={handleDeleteTopic}
+                onAddReminder={handleAddReminder}
+                onDeleteReminder={handleDeleteReminder}
+                onEditReminder={handleEditReminder}
+                onSnoozeReminder={handleSnoozeReminder}
+                onEditExam={(id) => setEditingExamId(id)}
+                onToggleChecklistItem={handleToggleChecklistItem}
+                onAddChecklistItem={handleAddChecklistItem}
+                onDeleteChecklistItem={handleDeleteChecklistItem}
+                onToggleResetChecklistDaily={handleToggleResetChecklistDaily}
+              />
+            }
           />
-        )}
+          <Route
+            path="/subject/:examId/timer/:topicId"
+            element={
+              <TimerPage
+                state={state}
+                timerState={timerState}
+                setTimerState={setTimerState}
+                onTimerUpdate={handleTimerUpdate}
+                onTimerComplete={() => {
+                  updateState((s) => ({ ...s, completedDailyMission: true }));
+                  setTimerState(null);
+                }}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
 
       {editingExamId && state.exams.find((e) => e.id === editingExamId) && (
@@ -696,6 +668,121 @@ function LoadingScreen({ onContinue }: LoadingScreenProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Route page wrappers — read params from URL, validate, and render the view
+// ---------------------------------------------------------------------------
+
+interface SubjectPageProps {
+  state: AppState;
+  timerState: TimerState | null;
+  setTimerState: React.Dispatch<React.SetStateAction<TimerState | null>>;
+  onToggleTopic: (examId: string, topicId: string, done: boolean) => void;
+  onToggleRevision: (examId: string, topicId: string, revised: boolean) => void;
+  onAddTopic: (examId: string, name: string, hours: number) => void;
+  onDeleteTopic: (examId: string, topicId: string) => void;
+  onAddReminder: (examId: string, topicId: string, dueDate: string, isDateOnly: boolean) => void;
+  onDeleteReminder: (reminderId: string) => void;
+  onEditReminder: (reminderId: string, newDueDate: string, isDateOnly: boolean) => void;
+  onSnoozeReminder: (reminderId: string, hours?: number, days?: number) => void;
+  onEditExam: (id: string) => void;
+  onToggleChecklistItem: (examId: string, itemId: string) => void;
+  onAddChecklistItem: (examId: string, name: string) => void;
+  onDeleteChecklistItem: (examId: string, itemId: string) => void;
+  onToggleResetChecklistDaily: (examId: string, enabled: boolean) => void;
+}
+
+function SubjectPage({
+  state,
+  onToggleTopic,
+  onToggleRevision,
+  onAddTopic,
+  onDeleteTopic,
+  onAddReminder,
+  onDeleteReminder,
+  onEditReminder,
+  onSnoozeReminder,
+  onEditExam,
+  onToggleChecklistItem,
+  onAddChecklistItem,
+  onDeleteChecklistItem,
+  onToggleResetChecklistDaily,
+}: SubjectPageProps) {
+  const { examId } = useParams<{ examId: string }>();
+  const navigate = useNavigate();
+
+  const exam = state.exams.find((e) => e.id === examId);
+  if (!exam) return <Navigate to="/" replace />;
+
+  return (
+    <TopicView
+      exam={exam}
+      onBack={() => navigate("/")}
+      onToggleTopic={(topicId, done) => onToggleTopic(exam.id, topicId, done)}
+      onToggleRevision={(topicId: string, revised: boolean) => onToggleRevision(exam.id, topicId, revised)}
+      onAddTopic={(name, hours) => onAddTopic(exam.id, name, hours)}
+      onDeleteTopic={(topicId) => onDeleteTopic(exam.id, topicId)}
+      onStartTimer={(topic) => navigate(`/subject/${exam.id}/timer/${topic.id}`)}
+      reminders={state.reminders}
+      onAddReminder={onAddReminder}
+      onDeleteReminder={onDeleteReminder}
+      onEditReminder={onEditReminder}
+      onSnoozeReminder={onSnoozeReminder}
+      onEditExam={() => onEditExam(exam.id)}
+      onToggleChecklistItem={(itemId) => onToggleChecklistItem(exam.id, itemId)}
+      onAddChecklistItem={(name) => onAddChecklistItem(exam.id, name)}
+      onDeleteChecklistItem={(itemId) => onDeleteChecklistItem(exam.id, itemId)}
+      onToggleResetChecklistDaily={(enabled) => onToggleResetChecklistDaily(exam.id, enabled)}
+    />
+  );
+}
+
+interface TimerPageProps {
+  state: AppState;
+  timerState: TimerState | null;
+  setTimerState: React.Dispatch<React.SetStateAction<TimerState | null>>;
+  onTimerUpdate: (updates: Partial<TimerState>) => void;
+  onTimerComplete: () => void;
+}
+
+function TimerPage({
+  state,
+  timerState,
+  setTimerState,
+  onTimerUpdate,
+  onTimerComplete,
+}: TimerPageProps) {
+  const { examId, topicId } = useParams<{ examId: string; topicId: string }>();
+  const navigate = useNavigate();
+
+  const exam = state.exams.find((e) => e.id === examId);
+  const topic = exam?.topics.find((t) => t.id === topicId);
+  if (!exam || !topic) return <Navigate to="/" replace />;
+
+  // Reuse stored timerState if it's already for this topic (preserves endsAt on refresh).
+  // Otherwise build a fresh one.
+  const activeTimer: TimerState =
+    timerState && timerState.examId === examId && timerState.topicId === topicId
+      ? timerState
+      : buildFreshTimer(exam.id, topic.id, state);
+
+  // Sync into parent state once if it was freshly built
+  if (activeTimer !== timerState) {
+    setTimerState(activeTimer);
+  }
+
+  return (
+    <PomodoroTimer
+      timer={activeTimer}
+      onBack={() => navigate(`/subject/${examId}`)}
+      onUpdate={onTimerUpdate}
+      onComplete={() => {
+        onTimerComplete();
+        navigate(`/subject/${examId}`);
+      }}
+    />
   );
 }
 

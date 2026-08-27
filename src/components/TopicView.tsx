@@ -12,7 +12,6 @@ import {
   HelpCircle,
   AlertTriangle,
   Calendar,
-  Settings,
   X,
   BookOpen,
 } from "lucide-react";
@@ -23,7 +22,8 @@ interface TopicViewProps {
   exam: Exam;
   onBack: () => void;
   onToggleTopic: (topicId: string, done: boolean) => void;
-  onToggleRevision: (topicId: string, revised: boolean) => void;
+  // onToggleRevision kept for API compatibility (not yet wired to UI)
+  onToggleRevision?: (topicId: string, revised: boolean) => void;
   onAddTopic: (name: string, hours: number) => void;
   onDeleteTopic: (topicId: string) => void;
   onStartTimer: (topic: Topic) => void;
@@ -43,7 +43,6 @@ export function TopicView({
   exam,
   onBack,
   onToggleTopic,
-  onToggleRevision,
   onAddTopic,
   onDeleteTopic,
   onStartTimer,

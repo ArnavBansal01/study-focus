@@ -52,7 +52,6 @@ export interface AppState {
   currentQuoteIndex: number;
 }
 
-export type View = "dashboard" | "exam" | "timer";
 
 export interface TimerState {
   examId: string;
