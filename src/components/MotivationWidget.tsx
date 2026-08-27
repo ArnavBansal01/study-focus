@@ -8,11 +8,11 @@ interface MotivationWidgetProps {
   onRotateQuote: () => void;
 }
 
-const MOOD_NAMES: Record<string, { label: string; icon: string }> = {
-  confident: { label: "Confident", icon: "😎" },
-  stressed: { label: "Stressed", icon: "😰" },
-  sleepy: { label: "Sleepy", icon: "😴" },
-  chips: { label: "Chips Hungry", icon: "🍿" },
+const MOOD_NAMES: Record<string, { label: string; icon: string; color: string }> = {
+  confident: { label: "Confident", icon: "😎", color: "rgba(129,140,248,0.15)" },
+  stressed:  { label: "Stressed",  icon: "😰", color: "rgba(251,113,133,0.15)" },
+  sleepy:    { label: "Sleepy",    icon: "😴", color: "rgba(167,139,250,0.15)" },
+  chips:     { label: "Chips",     icon: "🍿", color: "rgba(251,191,36,0.15)"  },
 };
 
 export function MotivationWidget({
@@ -21,65 +21,54 @@ export function MotivationWidget({
   onMoodChange,
   onRotateQuote,
 }: MotivationWidgetProps) {
-  const index = currentQuoteIndex;
-  const rotate = onRotateQuote;
-
   return (
-    <div
-      className="rounded-2xl px-4 py-4 flex flex-col gap-4 min-w-0 border border-cyan-400/15 bg-[linear-gradient(135deg,rgba(13,21,38,0.96),rgba(13,21,38,0.78))] shadow-[0_0_28px_rgba(34,211,238,0.08)]"
-      style={{
-        backdropFilter: "blur(12px)",
-      }}
-    >
-      {/* Vibe check header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2">
-        <div className="flex items-center gap-2">
-          <span className="text-[0.65rem] uppercase tracking-[0.2em] text-cyan-400 font-bold">
+    <div className="rounded-2xl border border-[rgba(129,140,248,0.12)] bg-[#0f1228] overflow-hidden">
+      {/* Mood bar */}
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[rgba(129,140,248,0.08)]">
+        <span className="text-[0.6rem] font-bold uppercase tracking-[0.18em] text-indigo-400/70">
           🩺 Vibe Check
-          </span>
-          <p className="text-xs text-slate-500">Kindly select your vibe first.</p>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {Object.entries(MOOD_NAMES).map(([key, { icon, label }]) => (
+        </span>
+        <div className="flex gap-1.5">
+          {Object.entries(MOOD_NAMES).map(([key, { icon, label, color }]) => (
             <button
               key={key}
               onClick={() => onMoodChange(key)}
               title={label}
-              className={`text-xs px-2.5 py-1 rounded-full border transition-all duration-200 ${
-                currentMood === key
-                  ? "bg-cyan-500/20 text-cyan-300 border-cyan-400/40 shadow-[0_0_8px_rgba(34,211,238,0.3)] scale-105"
-                  : "bg-navy-950/40 text-slate-400 border-white/5 hover:border-slate-600 hover:text-white"
-              }`}
+              className="relative flex items-center gap-1 text-[0.68rem] font-semibold px-2.5 py-1 rounded-full transition-all duration-200"
+              style={{
+                background: currentMood === key ? color : "transparent",
+                border: currentMood === key
+                  ? "1px solid rgba(129,140,248,0.3)"
+                  : "1px solid transparent",
+                color: currentMood === key ? "#e2e8f0" : "#64748b",
+              }}
             >
-              <span className="mr-1">{icon}</span>
-              <span className="text-[0.7rem] font-medium">{label.split(" ")[0]}</span>
+              <span>{icon}</span>
+              <span className="hidden sm:inline">{label}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-col items-center text-center gap-3 min-w-0">
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-cyan-400/10 text-cyan-300 ring-1 ring-cyan-300/20 shrink-0">
-          ✨
-        </span>
-        <div className="min-w-0 w-full">
-          <p className="text-sm text-slate-300 italic leading-relaxed break-words select-none">
-            "{MOTIVATION_LINES[index]}"
-          </p>
-        </div>
+      {/* Quote */}
+      <div className="px-5 py-4 flex items-start gap-3">
+        <span className="text-xl shrink-0 mt-0.5">✨</span>
+        <p className="text-sm text-slate-300 italic leading-relaxed select-none flex-1">
+          &ldquo;{MOTIVATION_LINES[currentQuoteIndex]}&rdquo;
+        </p>
       </div>
 
-      <div className="flex items-center justify-end mt-1 pt-1 border-t border-white/5">
+      {/* Footer */}
+      <div className="flex justify-end px-4 pb-3">
         <button
-          onClick={rotate}
-          className="group inline-flex h-8 px-3.5 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 text-xs text-slate-400 transition-all duration-200 hover:-translate-y-0.5 hover:border-white hover:text-white hover:bg-white/10"
-          title="Show another quote"
+          onClick={onRotateQuote}
+          className="group inline-flex items-center gap-1.5 text-[0.68rem] font-semibold text-slate-500 hover:text-indigo-400 transition-colors duration-200"
         >
-          <span className="font-semibold text-[0.7rem]">Show Another Quote</span>
           <RefreshCw
-            size={12}
-            className="transition-transform duration-200 group-hover:rotate-90"
+            size={11}
+            className="transition-transform duration-300 group-hover:rotate-180"
           />
+          New quote
         </button>
       </div>
     </div>

@@ -409,38 +409,38 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080d1a] bg-noise relative">
-      {/* Global background glow */}
+    <div className="min-h-screen bg-[#08091a] bg-noise relative">
+      {/* Global background glow — indigo/violet */}
       <div
         className="fixed inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 80% 40% at 50% -10%, rgba(59,130,246,0.06) 0%, transparent 60%)",
+            "radial-gradient(ellipse 70% 35% at 50% -5%, rgba(99,102,241,0.08) 0%, transparent 65%), radial-gradient(ellipse 40% 30% at 80% 80%, rgba(139,92,246,0.05) 0%, transparent 60%)",
         }}
       />
 
       {/* Top bar */}
-      <header className="sticky top-0 z-20 bg-[#080d1a]/90 backdrop-blur-sm border-b border-blue-500/10">
-        <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
+      <header className="sticky top-0 z-20 bg-[#08091a]/90 backdrop-blur-md border-b border-[rgba(129,140,248,0.08)]">
+        <div className="max-w-lg mx-auto px-4 h-14 pt-1 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Zap
-              size={18}
-              className="text-blue-500"
-              style={{ filter: "drop-shadow(0 0 6px rgba(59,130,246,0.8))" }}
+              size={17}
+              className="text-indigo-400"
+              style={{ filter: "drop-shadow(0 0 8px rgba(99,102,241,0.9))" }}
             />
-            <span className="font-outfit font-bold text-white tracking-tight text-lg">
+            <span className="font-outfit font-extrabold text-white tracking-tight text-lg">
               GrindMode
             </span>
           </div>
-          <div className="text-xs font-mono-stat rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1 shadow-[0_0_18px_rgba(59,130,246,0.18)]">
-            <span className="text-slate-400">Built for </span>
-            <span className="font-semibold text-blue-300">{OWNER_NAME}</span>
+          <div className="text-xs font-mono-stat rounded-full border border-[rgba(129,140,248,0.18)] bg-[rgba(99,102,241,0.08)] px-3 py-1">
+            <span className="text-slate-500">Built for </span>
+            <span className="font-bold text-indigo-300">{OWNER_NAME}</span>
           </div>
         </div>
       </header>
 
       {/* Main content */}
-      <main className="max-w-2xl mx-auto px-4 py-6 relative z-10">
+      <main className="max-w-lg mx-auto px-4 py-6 relative z-10">
         <Routes>
           <Route
             path="/"
@@ -855,10 +855,8 @@ function DashboardView({
 
       {/* Exam cards */}
       <div className="mb-2">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-600 mb-3">
-          Your Exams
-        </h2>
-        <div className="space-y-3 mb-4">
+        <h2 className="section-label mb-3">Your Exams</h2>
+        <div className="space-y-2 mb-3">
           {state.exams.map((exam) => (
             <ExamCard
               key={exam.id}
@@ -871,17 +869,17 @@ function DashboardView({
 
         <button
           onClick={onAddExamClick}
-          className="w-full flex items-center justify-center gap-2 py-4 rounded-xl border border-dashed border-blue-500/20 bg-[#0d1526]/50 text-blue-400 hover:bg-blue-500/10 hover:border-blue-500/35 hover:text-blue-300 transition-all duration-200 text-sm font-semibold shadow-[0_0_18px_rgba(59,130,246,0.02)]"
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-[rgba(129,140,248,0.18)] bg-transparent text-slate-600 hover:bg-[rgba(99,102,241,0.05)] hover:text-indigo-400 hover:border-[rgba(129,140,248,0.30)] transition-all duration-200 text-sm font-semibold"
         >
-          <Plus size={15} />
+          <Plus size={14} />
           <span>Add New Subject</span>
         </button>
       </div>
 
       {/* Footer */}
-      <div className="mt-10 pt-6 border-t border-blue-500/10 flex flex-col items-center gap-4 min-w-0">
+      <div className="mt-10 pt-6 border-t border-[rgba(129,140,248,0.07)] flex flex-col items-center gap-4 min-w-0">
         {pepMessage && (
-          <p className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-2 text-xs font-semibold text-cyan-200 shadow-[0_0_18px_rgba(34,211,238,0.12)]">
+          <p className="rounded-full border border-indigo-400/25 bg-indigo-400/10 px-4 py-2 text-xs font-semibold text-indigo-200">
             {pepMessage}
           </p>
         )}
@@ -890,9 +888,9 @@ function DashboardView({
           type="button"
           onClick={onPepTap}
           aria-label="Send encouragement"
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-cyan-400/25 bg-cyan-400/10 text-cyan-200 shadow-[0_0_20px_rgba(34,211,238,0.16)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-cyan-400/15 hover:text-cyan-100"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(129,140,248,0.2)] bg-[rgba(99,102,241,0.08)] text-indigo-300 hover:bg-[rgba(99,102,241,0.15)] hover:text-indigo-200 transition-all duration-200"
         >
-          <Sparkles size={16} />
+          <Sparkles size={15} />
         </button>
 
         {/* WhatsApp button */}
@@ -900,21 +898,17 @@ function DashboardView({
           href={WHATSAPP_LINK}
           target="_blank"
           rel="noopener noreferrer"
-          className="group w-full rounded-2xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-3 text-center shadow-[0_0_24px_rgba(16,185,129,0.16)] transition-transform duration-200 hover:-translate-y-0.5 hover:border-emerald-300/40 hover:bg-emerald-400/15 sm:w-auto"
+          className="group w-full rounded-2xl border border-emerald-400/20 bg-emerald-400/8 px-4 py-3 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300/35 hover:bg-emerald-400/12 sm:w-auto"
         >
-          <div className="flex flex-wrap items-center justify-center gap-2 text-emerald-300 transition-colors duration-200 text-sm font-semibold">
-            <MessageCircle size={15} />
-            <span className="max-w-full break-words">
-              Tension overloaded? Or just want to talk?
-            </span>
+          <div className="flex flex-wrap items-center justify-center gap-2 text-emerald-400 text-sm font-semibold">
+            <MessageCircle size={14} />
+            <span className="max-w-full break-words">Tension overloaded? Or just want to talk?</span>
           </div>
-          <span className="mt-1 block text-xs text-emerald-200/70 transition-colors duration-200 break-words">
-            You know who to call.
-          </span>
+          <span className="mt-0.5 block text-xs text-emerald-500/70 break-words">You know who to call.</span>
         </a>
 
         {/* Last opened */}
-        <p className="max-w-full px-3 py-1.5 text-center text-xs text-slate-300 font-mono-stat break-words rounded-full border border-white/8 bg-white/5">
+        <p className="max-w-full px-3 py-1 text-center text-[0.68rem] text-slate-600 font-mono-stat break-words">
           Last session: {getLastOpenedLabel(prevLastOpened)}
         </p>
       </div>

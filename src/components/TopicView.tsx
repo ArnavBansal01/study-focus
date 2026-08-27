@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -73,6 +73,51 @@ export function TopicView({
 
   const [activeTab, setActiveTab] = useState<"topics" | "checklist" | "reminders">("topics");
 
+  // Full-screen horizontal swipe gesture to switch tabs anywhere on screen
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+  const touchDeltaX = useRef<number>(0);
+  const touchDeltaY = useRef<number>(0);
+
+  const TABS: Array<"topics" | "checklist" | "reminders"> = ["topics", "checklist", "reminders"];
+
+  function handleTouchStart(e: React.TouchEvent) {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+    touchDeltaX.current = 0;
+    touchDeltaY.current = 0;
+  }
+
+  function handleTouchMove(e: React.TouchEvent) {
+    if (touchStartX.current === null || touchStartY.current === null) return;
+    const currentX = e.touches[0].clientX;
+    const currentY = e.touches[0].clientY;
+    touchDeltaX.current = currentX - touchStartX.current;
+    touchDeltaY.current = currentY - touchStartY.current;
+  }
+
+  function handleTouchEnd() {
+    if (touchStartX.current === null) return;
+    const dx = touchDeltaX.current;
+    const dy = touchDeltaY.current;
+    touchStartX.current = null;
+    touchStartY.current = null;
+    touchDeltaX.current = 0;
+    touchDeltaY.current = 0;
+
+    // Trigger only if horizontal swipe exceeds 40px and is predominantly horizontal
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+      const currentIdx = TABS.indexOf(activeTab);
+      if (dx < 0 && currentIdx < TABS.length - 1) {
+        // Swiped Left -> go to Next Tab
+        setActiveTab(TABS[currentIdx + 1]);
+      } else if (dx > 0 && currentIdx > 0) {
+        // Swiped Right -> go to Previous Tab
+        setActiveTab(TABS[currentIdx - 1]);
+      }
+    }
+  }
+
   const checklist = exam.checklist ?? [];
   const resetChecklistDaily = exam.resetChecklistDaily ?? false;
   const completedChecklistCount = checklist.filter((item) => item.done).length;
@@ -144,23 +189,37 @@ export function TopicView({
   }
 
   return (
-    <div className="min-w-0">
+    <div
+      className="min-w-0 min-h-[85vh] touch-pan-y"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-3 mb-6 min-w-0">
+      <div className="flex items-center gap-2 mb-5 min-w-0">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors duration-200 text-sm min-w-0"
+          className="flex items-center gap-1.5 text-slate-500 hover:text-slate-200 transition-colors duration-150 text-sm font-medium shrink-0"
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft size={15} />
           Back
         </button>
-        <span className="text-slate-700">/</span>
+        <span className="text-slate-700 text-sm">/</span>
         <span
-          className="text-sm font-semibold break-words"
+          className="text-sm font-bold break-words min-w-0"
           style={{ color: exam.color }}
         >
           {exam.name}
         </span>
+        {onEditExam && (
+          <button
+            onClick={onEditExam}
+            className="p-1 rounded-md text-slate-600 hover:text-slate-300 hover:bg-white/5 transition-all shrink-0 ml-1"
+            title="Edit"
+          >
+            <Edit2 size={12} />
+          </button>
+        )}
       </div>
 
       {/* Subject due reminders banner */}
@@ -205,168 +264,111 @@ export function TopicView({
         </div>
       )}
 
-      {/* Exam header card */}
-      <div className="bg-[#0d1526] rounded-xl card-border p-4 sm:p-6 mb-6 flex flex-col sm:flex-row items-center gap-5 sm:gap-6 min-w-0">
-        {/* Ring */}
-        <div className="relative flex-shrink-0">
-          <svg width="96" height="96" viewBox="0 0 96 96">
-            <circle
-              cx="48"
-              cy="48"
-              r="38"
-              fill="none"
-              stroke="rgba(59,130,246,0.1)"
-              strokeWidth="6"
-            />
-            <circle
-              cx="48"
-              cy="48"
-              r="38"
-              fill="none"
-              stroke={exam.color}
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              className="ring-progress transition-all duration-700"
-              style={{ filter: `drop-shadow(0 0 6px ${exam.color}80)` }}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="font-mono-stat text-xl font-bold text-white leading-none">
-              {Math.round(progress)}%
-            </span>
+      {/* Exam header card — compact banner */}
+      <div
+        className="rounded-2xl mb-5 overflow-hidden"
+        style={{
+          background: `linear-gradient(135deg, ${exam.color}12 0%, #0f1228 60%)`,
+          border: `1px solid ${exam.color}25`,
+        }}
+      >
+        <div className="flex items-center gap-4 px-4 py-4">
+          {/* Ring */}
+          <div className="relative shrink-0">
+            <svg width="64" height="64" viewBox="0 0 96 96">
+              <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="6" />
+              <circle
+                cx="48" cy="48" r="38"
+                fill="none"
+                stroke={exam.color}
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                className="ring-progress transition-all duration-700"
+                style={{ filter: `drop-shadow(0 0 5px ${exam.color}80)` }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="font-mono-stat text-base font-bold text-white">{Math.round(progress)}%</span>
+            </div>
           </div>
-        </div>
 
-        {/* Stats */}
-        <div className="flex-1 min-w-0 w-full">
-          <div className="flex flex-wrap items-center gap-2 mb-1 min-w-0">
-            <div
-              className="w-2 h-2 rounded-full"
-              style={{
-                backgroundColor: exam.color,
-                boxShadow: `0 0 6px ${exam.color}`,
-              }}
-            />
-            <h2 className="text-xl font-bold text-white break-words">
-              {exam.name}
-            </h2>
-            <span className="text-slate-500 text-sm break-words">
-              — {getExamDayLabel(exam.day)}
-            </span>
-            {onEditExam && (
-              <button
-                onClick={onEditExam}
-                className="p-1 rounded-lg border border-slate-700 bg-[#111d35] text-slate-400 hover:text-white hover:border-slate-500 transition-colors shrink-0 ml-1.5"
-                title="Edit Exam"
-              >
-                <Edit2 size={12} />
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-4 sm:gap-5 mt-3 min-w-0">
-            <div>
-              <div className="text-xs text-slate-500 uppercase tracking-wider mb-0.5">
-                Topics
+          {/* Stats */}
+          <div className="flex-1 min-w-0">
+            <h2 className="text-base font-bold text-white mb-2 leading-tight">{exam.name}</h2>
+            <div className="flex flex-wrap gap-4">
+              <div>
+                <div className="text-[0.6rem] text-slate-500 uppercase tracking-wider">Topics</div>
+                <div className="font-mono-stat font-bold text-white text-sm">
+                  {doneTopics}<span className="text-slate-600">/{totalTopics}</span>
+                </div>
               </div>
-              <div className="font-mono-stat font-bold text-white break-words">
-                {doneTopics}
-                <span className="text-slate-600">/{totalTopics}</span>
+              <div>
+                <div className="text-[0.6rem] text-slate-500 uppercase tracking-wider">Hours</div>
+                <div className="font-mono-stat font-bold text-white text-sm">
+                  {doneHours.toFixed(1)}<span className="text-slate-600">/{totalHours.toFixed(1)}h</span>
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="text-xs text-slate-500 uppercase tracking-wider mb-0.5">
-                Hours Done
-              </div>
-              <div className="font-mono-stat font-bold text-white break-words">
-                {doneHours.toFixed(1)}
-                <span className="text-slate-600 break-words">
-                  /{totalHours.toFixed(1)}h
-                </span>
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-slate-500 uppercase tracking-wider mb-0.5">
-                Saved
-              </div>
-              <div className="font-mono-stat font-bold text-emerald-400 break-words">
-                {doneHours.toFixed(1)}h
+              <div>
+                <div className="text-[0.6rem] text-slate-500 uppercase tracking-wider">Date</div>
+                <div className="font-mono-stat font-bold text-sm" style={{ color: exam.color }}>
+                  {getExamDayLabel(exam.day)}
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Premium Tab Navigation */}
-      <div className="flex border-b border-slate-800/80 mb-6 gap-2 sm:gap-4 overflow-x-auto scrollbar-none">
+      {/* Tab Navigation */}
+      <div className="flex border-b border-[rgba(129,140,248,0.10)] mb-5 gap-0 overflow-x-auto scrollbar-none">
         {/* Topics Tab */}
         <button
           onClick={() => setActiveTab("topics")}
-          className="flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold transition-all duration-300 relative border-b-2 outline-none select-none shrink-0"
+          className="flex items-center gap-1.5 py-2.5 px-4 text-xs font-bold transition-all duration-200 relative border-b-2 outline-none select-none shrink-0 uppercase tracking-wider"
           style={{
             borderColor: activeTab === "topics" ? exam.color : "transparent",
-            color: activeTab === "topics" ? "white" : "#94a3b8",
-            textShadow: activeTab === "topics" ? `0 0 8px ${exam.color}50` : "none",
+            color: activeTab === "topics" ? "#e2e8f0" : "#475569",
           }}
         >
-          <BookOpen size={14} style={{ color: activeTab === "topics" ? exam.color : "#64748b" }} />
-          <span>Topics</span>
-          <span className="text-[10px] font-mono-stat px-1.5 py-0.5 rounded-full bg-white/5 text-slate-400">
+          <BookOpen size={13} style={{ color: activeTab === "topics" ? exam.color : "#475569" }} />
+          Topics
+          <span className="font-mono-stat text-[0.6rem] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-500">
             {totalTopics}
           </span>
-          {activeTab === "topics" && (
-            <span
-              className="absolute bottom-[-2px] left-0 right-0 h-[2px] rounded-full blur-[1px]"
-              style={{ backgroundColor: exam.color, boxShadow: `0 0 8px ${exam.color}` }}
-            />
-          )}
         </button>
 
         {/* Checklist Tab */}
         <button
           onClick={() => setActiveTab("checklist")}
-          className="flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold transition-all duration-300 relative border-b-2 outline-none select-none shrink-0"
+          className="flex items-center gap-1.5 py-2.5 px-4 text-xs font-bold transition-all duration-200 relative border-b-2 outline-none select-none shrink-0 uppercase tracking-wider"
           style={{
             borderColor: activeTab === "checklist" ? exam.color : "transparent",
-            color: activeTab === "checklist" ? "white" : "#94a3b8",
-            textShadow: activeTab === "checklist" ? `0 0 8px ${exam.color}50` : "none",
+            color: activeTab === "checklist" ? "#e2e8f0" : "#475569",
           }}
         >
-          <ClipboardList size={14} style={{ color: activeTab === "checklist" ? exam.color : "#64748b" }} />
-          <span>Checklist</span>
-          <span className="text-[10px] font-mono-stat px-1.5 py-0.5 rounded-full bg-white/5 text-slate-400">
+          <ClipboardList size={13} style={{ color: activeTab === "checklist" ? exam.color : "#475569" }} />
+          Checklist
+          <span className="font-mono-stat text-[0.6rem] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-500">
             {completedChecklistCount}/{checklist.length}
           </span>
-          {activeTab === "checklist" && (
-            <span
-              className="absolute bottom-[-2px] left-0 right-0 h-[2px] rounded-full blur-[1px]"
-              style={{ backgroundColor: exam.color, boxShadow: `0 0 8px ${exam.color}` }}
-            />
-          )}
         </button>
 
         {/* Reminders Tab */}
         <button
           onClick={() => setActiveTab("reminders")}
-          className="flex items-center gap-2 py-3 px-3 sm:px-4 text-xs sm:text-sm font-semibold transition-all duration-300 relative border-b-2 outline-none select-none shrink-0"
+          className="flex items-center gap-1.5 py-2.5 px-4 text-xs font-bold transition-all duration-200 relative border-b-2 outline-none select-none shrink-0 uppercase tracking-wider"
           style={{
             borderColor: activeTab === "reminders" ? exam.color : "transparent",
-            color: activeTab === "reminders" ? "white" : "#94a3b8",
-            textShadow: activeTab === "reminders" ? `0 0 8px ${exam.color}50` : "none",
+            color: activeTab === "reminders" ? "#e2e8f0" : "#475569",
           }}
         >
-          <Calendar size={14} style={{ color: activeTab === "reminders" ? exam.color : "#64748b" }} />
-          <span>Reminders</span>
-          <span className="text-[10px] font-mono-stat px-1.5 py-0.5 rounded-full bg-white/5 text-slate-400">
+          <Calendar size={13} style={{ color: activeTab === "reminders" ? exam.color : "#475569" }} />
+          Reminders
+          <span className="font-mono-stat text-[0.6rem] px-1.5 py-0.5 rounded-full bg-white/5 text-slate-500">
             {subjectReminders.length}
           </span>
-          {activeTab === "reminders" && (
-            <span
-              className="absolute bottom-[-2px] left-0 right-0 h-[2px] rounded-full blur-[1px]"
-              style={{ backgroundColor: exam.color, boxShadow: `0 0 8px ${exam.color}` }}
-            />
-          )}
         </button>
       </div>
 
@@ -530,119 +532,115 @@ export function TopicView({
       {/* Topics Tab Content */}
       {activeTab === "topics" && (
         <div className="animate-fade-in">
-      <div className="space-y-2 mb-4">
-        {exam.topics.length === 0 && (
-          <div className="text-center py-12 text-slate-600">
-            <p className="text-sm">No topics yet. Add some below.</p>
-          </div>
-        )}
+          {exam.topics.length === 0 && (
+            <div className="text-center py-12 text-slate-600">
+              <p className="text-sm">No topics yet. Add some below.</p>
+            </div>
+          )}
 
-        {exam.topics.map((topic) => (
-          <div key={topic.id}>
-            <div
-              className={`bg-[#0d1526] rounded-xl card-border p-4 flex flex-col sm:flex-row sm:items-center gap-3 transition-all duration-200 min-w-0 ${
-                topic.done && topic.revised
-                  ? "opacity-50"
-                  : "hover:border-blue-500/30"
-              } ${justCompleted === topic.id ? "scale-[1.01]" : ""}`}
-            >
-              {/* Checkbox */}
-              <div className="flex flex-wrap gap-2 flex-shrink-0">
+          <div className="rounded-2xl border border-[rgba(129,140,248,0.08)] bg-[#0f1228] overflow-hidden mb-4">
+          {exam.topics.map((topic, idx) => (
+            <div key={topic.id}>
+              {/* Topic row */}
+              <div
+                className={`flex items-center gap-3 px-3 py-2.5 group transition-all duration-150 ${
+                  idx !== exam.topics.length - 1 ? "border-b border-[rgba(129,140,248,0.06)]" : ""
+                } ${
+                  topic.done ? "opacity-45" : "hover:bg-[rgba(129,140,248,0.04)]"
+                } ${justCompleted === topic.id ? "bg-[rgba(16,185,129,0.06)]" : ""}`}
+              >
+                {/* Cover toggle */}
                 <button
                   onClick={() => handleToggle(topic)}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200"
-                  style={{
-                    backgroundColor: topic.done ? `${exam.color}20` : "#111d35",
-                    borderColor: topic.done
-                      ? `${exam.color}40`
-                      : "rgba(71,85,105,0.6)",
-                    color: topic.done ? exam.color : "#94a3b8",
-                  }}
+                  className="shrink-0 transition-colors duration-150"
+                  style={{ color: topic.done ? exam.color : "#475569" }}
+                  title={topic.done ? "Mark uncovered" : "Mark covered"}
                 >
                   {topic.done ? (
-                    <CheckCircle2 size={14} style={{ color: exam.color }} />
+                    <CheckCircle2 size={17} />
                   ) : (
-                    <Circle size={14} className="text-slate-500" />
+                    <Circle size={17} className="hover:text-white transition-colors" />
                   )}
-                  Covered
                 </button>
 
-                <button
-                  onClick={() => setReminderTarget(reminderTarget === topic.id ? null : topic.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
-                    getTopicRemindersCount(topic.id) > 0
-                      ? "border-cyan-400/40 bg-cyan-400/10 text-cyan-300 hover:bg-cyan-400/20"
-                      : "border-slate-600/60 bg-[#111d35] text-slate-400 hover:border-cyan-400/30 hover:text-cyan-300"
-                  }`}
-                >
-                  {getTopicRemindersCount(topic.id) > 0 ? (
-                    <CheckCircle2 size={14} className="text-cyan-300" />
-                  ) : (
-                    <Circle size={14} className="text-slate-500" />
+                {/* Name + hours + badges — all inline, flex-1 */}
+                <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={`text-sm font-medium transition-all duration-200 ${
+                        topic.done ? "line-through text-slate-600" : "text-slate-200"
+                      }`}
+                    >
+                      {topic.name}
+                    </span>
+                    {topic.note && (
+                      <span
+                        className={`text-[0.6rem] font-bold px-1.5 py-0.5 rounded border ${getNoteStyle(topic.note)}`}
+                      >
+                        {topic.note}
+                      </span>
+                    )}
+                    {getTopicRemindersCount(topic.id) > 0 && (
+                      <span className="text-[0.6rem] font-bold px-1.5 py-0.5 rounded border bg-amber-500/10 text-amber-400 border-amber-500/20">
+                        ⏰ {getTopicRemindersCount(topic.id)}
+                      </span>
+                    )}
+                  </div>
+                  {topic.hours > 0 && (
+                    <span className="font-mono-stat text-[0.65rem] text-slate-600">{topic.hours}h</span>
                   )}
-                  Revision {getTopicRemindersCount(topic.id) > 0 ? `(${getTopicRemindersCount(topic.id)})` : ""}
-                </button>
-              </div>
+                </div>
 
-              {/* Topic name */}
-              <div className="flex-1 min-w-0 w-full sm:w-auto">
-                <span
-                  className={`text-sm font-medium transition-all duration-200 ${
-                    topic.done
-                      ? "line-through text-slate-600"
-                      : "text-slate-200"
-                  }`}
-                >
-                  {topic.name}
-                </span>
-                {topic.note && (
-                  <span
-                    className={`mt-2 sm:mt-0 sm:ml-2 inline-flex max-w-full text-xs px-1.5 py-0.5 rounded-md border break-words ${getNoteStyle(topic.note)}`}
-                  >
-                    {topic.note}
-                  </span>
-                )}
-                {getTopicRemindersCount(topic.id) > 0 && (
-                  <span className="mt-2 sm:mt-0 sm:ml-2 inline-flex max-w-full text-xs px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 break-words">
-                    {getTopicRemindersCount(topic.id)} reminder{getTopicRemindersCount(topic.id) !== 1 ? 's' : ''} set
-                  </span>
-                )}
-              </div>
-
-              {/* Hours */}
-              <div className="flex items-center gap-1 text-slate-500 sm:mr-2 self-start sm:self-auto shrink-0">
-                <Clock size={12} />
-                <span className="font-mono-stat text-xs">
-                  {topic.hours > 0 ? `${topic.hours}h` : "—"}
-                </span>
-              </div>
-
-              {/* Actions */}
-              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto justify-end min-w-0">
-                {!topic.done && (
+                {/* Actions: reminder | delete (desktop hover) | Focus (rightmost) */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {/* Reminder clock */}
                   <button
-                    onClick={() => onStartTimer(topic)}
-                    className="group flex-1 sm:flex-none inline-flex items-center justify-center gap-2 text-xs font-semibold text-white bg-gradient-to-r from-blue-500 to-cyan-400 border border-blue-300/30 px-3.5 py-2 rounded-xl transition-all duration-200 shadow-[0_0_18px_rgba(59,130,246,0.28)] hover:shadow-[0_0_24px_rgba(59,130,246,0.42)] hover:-translate-y-0.5 hover:from-blue-400 hover:to-cyan-300 min-w-0"
+                    onClick={() => setReminderTarget(reminderTarget === topic.id ? null : topic.id)}
+                    className={`w-7 h-7 flex items-center justify-center rounded-lg transition-all duration-150 ${
+                      getTopicRemindersCount(topic.id) > 0
+                        ? "text-amber-400 bg-amber-500/10"
+                        : "text-slate-600 hover:text-slate-300 hover:bg-white/5"
+                    }`}
+                    title="Revision reminder"
                   >
-                    <Play
-                      size={11}
-                      className="drop-shadow-[0_0_6px_rgba(255,255,255,0.25)]"
-                    />
-                    <span className="whitespace-normal break-words">Focus</span>
+                    <Clock size={13} />
                   </button>
-                )}
 
-                <button
-                  onClick={() => onDeleteTopic(topic.id)}
-                  className="text-slate-700 hover:text-red-400 transition-colors duration-200"
-                >
-                  <Trash2 size={13} />
-                </button>
+                  {/* Delete button — on desktop shown on hover */}
+                  <button
+                    onClick={() => onDeleteTopic(topic.id)}
+                    className="w-7 h-7 hidden sm:flex items-center justify-center rounded-lg text-slate-700 hover:text-rose-400 hover:bg-rose-500/10 transition-all duration-150 opacity-0 group-hover:opacity-100"
+                    title="Delete topic"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+
+                  {/* Focus — Rightmost element, flush with the right px-3 margin */}
+                  {!topic.done ? (
+                    <button
+                      onClick={() => onStartTimer(topic)}
+                      className="flex items-center justify-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all duration-150 text-white whitespace-nowrap active:scale-95 shadow-[0_0_12px_rgba(99,102,241,0.25)]"
+                      style={{
+                        background: `linear-gradient(135deg, ${exam.color}ee, ${exam.color}bb)`,
+                      }}
+                    >
+                      <Play size={10} />
+                      Focus
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => onDeleteTopic(topic.id)}
+                      className="sm:hidden w-7 h-7 flex items-center justify-center rounded-lg text-slate-700 hover:text-rose-400 transition-all"
+                      title="Delete topic"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* Custom Reminders Configurator */}
-            {reminderTarget === topic.id && (
+              {/* Reminder configurator (inline) */}
+              {reminderTarget === topic.id && (
               <div
                 className="mt-2 ml-0 sm:ml-8 bg-[#111d35]/95 rounded-2xl p-4 border border-amber-500/20 min-w-0 shadow-xl space-y-4 animate-scale-up"
               >
@@ -850,20 +848,20 @@ export function TopicView({
             )}
           </div>
         ))}
-      </div>
+        </div>
 
-      {/* Add topic */}
-      {!addingTopic ? (
-        <button
-          onClick={() => setAddingTopic(true)}
-          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border border-cyan-300/20 bg-cyan-400/10 text-cyan-200 shadow-[0_0_22px_rgba(34,211,238,0.16)] hover:-translate-y-0.5 hover:bg-cyan-400/15 hover:text-cyan-100 hover:border-cyan-300/35 transition-all duration-200 text-sm font-semibold"
-        >
-          <Plus size={15} />
-          <span>Add Topic</span>
-        </button>
-      ) : (
-        <div className="bg-[#0d1526] rounded-xl card-border p-4 min-w-0">
-          <div className="flex flex-col sm:flex-row gap-3 mb-3 min-w-0">
+        {/* Add topic */}
+        {!addingTopic ? (
+          <button
+            onClick={() => setAddingTopic(true)}
+            className="w-full flex items-center justify-center gap-2 py-3 mt-1 rounded-xl border border-dashed border-[rgba(129,140,248,0.18)] text-slate-600 hover:text-indigo-400 hover:border-[rgba(129,140,248,0.30)] hover:bg-[rgba(99,102,241,0.05)] transition-all duration-150 text-sm font-semibold"
+          >
+            <Plus size={14} />
+            <span>Add Topic</span>
+          </button>
+        ) : (
+          <div className="mt-2 rounded-xl border border-[rgba(129,140,248,0.18)] bg-[#0f1228] p-4 min-w-0 animate-fade-in">
+            <div className="flex flex-col sm:flex-row gap-3 mb-3 min-w-0">
             <input
               autoFocus
               type="text"

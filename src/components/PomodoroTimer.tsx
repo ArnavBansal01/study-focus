@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, Play, Pause, RotateCcw, Headphones } from "lucide-react";
+import { ArrowLeft, Play, Pause, RotateCcw, Headphones, RefreshCw } from "lucide-react";
 import type { TimerState } from "../types";
 import { COMPLETION_MESSAGES } from "../data";
 
@@ -26,7 +26,7 @@ export function PomodoroTimer({
   const [customSeconds, setCustomSeconds] = useState("0");
 
   const progress = 1 - timer.timeLeft / (timer.duration * 60);
-  const ringRadius = 90;
+  const ringRadius = 100;
   const circumference = 2 * Math.PI * ringRadius;
   const strokeDashoffset = circumference - progress * circumference;
 
@@ -47,13 +47,21 @@ export function PomodoroTimer({
     const mins = Math.floor((totalSeconds % 3600) / 60);
     const secs = totalSeconds % 60;
 
-    if (hours > 0) {
-      return `${hours}h ${mins}m ${secs}s session`;
-    }
-    if (mins > 0) {
-      return `${mins}m ${secs}s session`;
-    }
+    if (hours > 0) return `${hours}h ${mins}m ${secs}s session`;
+    if (mins > 0) return `${mins}m ${secs}s session`;
     return `${secs}s session`;
+  }
+
+  function getRandomCompletionMessage() {
+    const fn =
+      COMPLETION_MESSAGES[
+        Math.floor(Math.random() * COMPLETION_MESSAGES.length)
+      ];
+    return fn();
+  }
+
+  function handleNextCompletionQuote() {
+    setCompletionMsg(getRandomCompletionMessage());
   }
 
   useEffect(() => {
@@ -77,11 +85,7 @@ export function PomodoroTimer({
           endsAt: null,
         });
         playPing();
-        const msg =
-          COMPLETION_MESSAGES[
-            Math.floor(Math.random() * COMPLETION_MESSAGES.length)
-          ];
-        setCompletionMsg(msg());
+        setCompletionMsg(getRandomCompletionMessage());
         return;
       }
 
@@ -182,110 +186,124 @@ export function PomodoroTimer({
   }
 
   return (
-    <div className="max-w-md mx-auto min-w-0">
-      {/* Header */}
-      <div className="flex flex-wrap items-center gap-3 mb-8 min-w-0">
-        <button
-          onClick={onBack}
-          className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors duration-200 text-sm"
-        >
-          <ArrowLeft size={16} />
-          Back
-        </button>
-      </div>
+    /* Full-screen centered layout */
+    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-4rem)] -mt-6 px-4 py-6">
+      <div className="w-full max-w-sm mx-auto flex flex-col items-center gap-5">
 
-      {/* Topic label */}
-      <div className="text-center mb-6">
-        <div
-          className="inline-flex max-w-full items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium mb-2 break-words"
-          style={{
-            backgroundColor: `${timer.examColor}15`,
-            border: `1px solid ${timer.examColor}30`,
-            color: timer.examColor,
-          }}
-        >
-          {timer.examName}
-        </div>
-        <h2 className="mx-auto max-w-[18ch] text-xl sm:text-2xl font-bold text-white break-words leading-tight">
-          {timer.topicName}
-        </h2>
-        <p className="text-slate-500 text-sm mt-1">Focus session in progress</p>
-      </div>
-
-      {/* Timer ring */}
-      <div className="flex justify-center mb-6">
-        <div className="relative w-full max-w-[200px] sm:max-w-[210px]">
-          <svg
-            width="200"
-            height="200"
-            viewBox="0 0 220 220"
-            className="w-full h-auto"
+        {/* Back button — top left of centered column */}
+        <div className="w-full">
+          <button
+            onClick={onBack}
+            className="flex items-center gap-1.5 text-slate-500 hover:text-slate-200 transition-colors duration-150 text-sm font-medium"
           >
+            <ArrowLeft size={15} />
+            Back
+          </button>
+        </div>
+
+        {/* Subject / topic label */}
+        <div className="text-center w-full">
+          <div
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold mb-2.5 uppercase tracking-wider"
+            style={{
+              backgroundColor: `${timer.examColor}18`,
+              border: `1px solid ${timer.examColor}35`,
+              color: timer.examColor,
+            }}
+          >
+            {timer.examName}
+          </div>
+          <h2 className="text-2xl font-bold text-white leading-tight break-words">
+            {timer.topicName}
+          </h2>
+          <p className="text-slate-500 text-xs sm:text-sm mt-1">Focus session in progress</p>
+        </div>
+
+        {/* Timer ring — big and centered */}
+        <div className="relative w-[260px] h-[260px] shrink-0">
+          <svg
+            width="260"
+            height="260"
+            viewBox="0 0 240 240"
+            className="w-full h-full"
+          >
+            {/* Track */}
             <circle
-              cx="110"
-              cy="110"
+              cx="120"
+              cy="120"
               r={ringRadius}
               fill="none"
-              stroke="rgba(59,130,246,0.08)"
-              strokeWidth="8"
+              stroke="rgba(129,140,248,0.08)"
+              strokeWidth="10"
             />
+            {/* Progress */}
             <circle
-              cx="110"
-              cy="110"
+              cx="120"
+              cy="120"
               r={ringRadius}
               fill="none"
-              stroke={timer.completed ? "#10b981" : "#3b82f6"}
-              strokeWidth="8"
+              stroke={timer.completed ? "#34d399" : "#818cf8"}
+              strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={circumference}
               strokeDashoffset={strokeDashoffset}
               className="ring-progress transition-all duration-1000"
               style={{
-                filter: `drop-shadow(0 0 12px ${timer.completed ? "rgba(16,185,129,0.6)" : "rgba(59,130,246,0.6)"})`,
+                filter: `drop-shadow(0 0 14px ${timer.completed ? "rgba(52,211,153,0.7)" : "rgba(129,140,248,0.7)"})`,
               }}
             />
           </svg>
 
+          {/* Center text */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span
-              className={`font-mono-stat text-4xl sm:text-5xl font-bold tracking-tight leading-none ${
+              className={`font-mono-stat font-bold tracking-tight leading-none text-5xl ${
                 timer.running && !timer.completed
                   ? "text-white"
-                  : "text-slate-300"
+                  : "text-slate-400"
               }`}
             >
               {formatTimerDisplay(timer.timeLeft)}
             </span>
-            <span className="text-slate-500 text-xs sm:text-sm mt-1 font-mono-stat">
+            <span className="text-slate-600 text-xs mt-2 font-mono-stat">
               {formatSessionLabel(timer.timeLeft)}
             </span>
           </div>
         </div>
-      </div>
 
-      {/* Completion message */}
-      {timer.completed && completionMsg && (
-        <div className="mb-6 px-5 py-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-center">
-          <p className="text-emerald-300 font-medium text-sm leading-relaxed">
-            {completionMsg}
-          </p>
-        </div>
-      )}
+        {/* Completion message with Next quote button */}
+        {timer.completed && completionMsg && (
+          <div className="w-full px-5 py-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-center animate-fade-in">
+            <p className="text-emerald-300 font-medium text-sm leading-relaxed whitespace-pre-line">
+              &ldquo;{completionMsg}&rdquo;
+            </p>
+            <div className="flex justify-center mt-3 pt-2.5 border-t border-emerald-500/15">
+              <button
+                onClick={handleNextCompletionQuote}
+                className="group inline-flex items-center gap-1.5 text-[0.68rem] font-semibold text-emerald-400/80 hover:text-emerald-200 transition-colors duration-200"
+              >
+                <RefreshCw
+                  size={11}
+                  className="transition-transform duration-300 group-hover:rotate-180"
+                />
+                Next quote
+              </button>
+            </div>
+          </div>
+        )}
 
-      {/* Controls */}
-      <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-5 min-w-0">
-        {/* Duration selector */}
+        {/* Duration presets */}
         {!timer.running && !timer.completed && (
-          <>
-            <div className="flex flex-wrap justify-center gap-1 bg-[#111d35] rounded-lg p-1 border border-blue-500/10 max-w-full">
+          <div className="flex items-center gap-2 flex-wrap justify-center">
+            <div className="flex gap-1 bg-[#161934] rounded-xl p-1 border border-[rgba(129,140,248,0.10)]">
               {DURATIONS.map((d) => (
                 <button
                   key={d}
                   onClick={() => resetTimer(d)}
-                  className={`px-3 py-1.5 rounded-md text-sm font-mono-stat transition-all duration-200 ${
+                  className={`px-4 py-2 rounded-lg text-sm font-mono-stat font-bold transition-all duration-200 ${
                     timer.duration === d
-                      ? "bg-blue-500 text-white"
-                      : "text-slate-400 hover:text-white"
+                      ? "bg-indigo-500 text-white shadow-[0_0_12px_rgba(99,102,241,0.4)]"
+                      : "text-slate-500 hover:text-white"
                   }`}
                 >
                   {d}m
@@ -295,105 +313,106 @@ export function PomodoroTimer({
 
             <button
               onClick={() => setShowCustomTimer((open) => !open)}
-              className="px-4 py-2 rounded-xl border border-cyan-300/25 bg-cyan-400/10 text-cyan-200 text-sm font-semibold shadow-[0_0_18px_rgba(34,211,238,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-cyan-400/15 hover:text-cyan-100"
+              className="px-4 py-2 rounded-xl border border-[rgba(129,140,248,0.18)] bg-[rgba(99,102,241,0.08)] text-indigo-300 text-sm font-semibold transition-all duration-200 hover:bg-[rgba(99,102,241,0.15)]"
             >
               Custom
             </button>
-          </>
+          </div>
         )}
 
-        {/* Play/pause */}
-        {!timer.completed ? (
-          <button
-            onClick={toggleRunning}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-semibold transition-all duration-200 glow-blue min-w-[8rem]"
-          >
-            {timer.running ? <Pause size={18} /> : <Play size={18} />}
-            {timer.running ? "Pause" : "Start"}
-          </button>
-        ) : (
-          <button
-            onClick={onComplete}
-            className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-semibold transition-all duration-200"
-          >
-            Done
-          </button>
+        {/* Custom timer inputs */}
+        {!timer.running && !timer.completed && showCustomTimer && (
+          <div className="w-full rounded-2xl border border-[rgba(129,140,248,0.15)] bg-[#0f1228] p-4 animate-fade-in">
+            <p className="text-xs font-bold uppercase tracking-wider text-indigo-400/70 mb-3 text-center">
+              Set custom focus time
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { val: customHours, set: setCustomHours, label: "Hrs" },
+                { val: customMinutes, set: setCustomMinutes, label: "Min" },
+                { val: customSeconds, set: setCustomSeconds, label: "Sec" },
+              ].map(({ val, set, label }) => (
+                <div key={label} className="flex flex-col gap-1">
+                  <label className="text-[0.6rem] text-slate-600 uppercase tracking-wider text-center">{label}</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    value={val}
+                    onChange={(e) => set(e.target.value)}
+                    className="w-full bg-[#1a1f3a] border border-[rgba(129,140,248,0.15)] rounded-xl px-3 py-2.5 text-sm text-white text-center placeholder-slate-600 focus:outline-none focus:border-indigo-400/50"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-3 justify-center">
+              <button
+                onClick={applyCustomTimer}
+                className="px-5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition-colors"
+              >
+                Apply
+              </button>
+              <button
+                onClick={() => setShowCustomTimer(false)}
+                className="px-4 py-2 rounded-xl text-sm text-slate-500 hover:text-slate-300 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         )}
 
-        {/* Reset */}
-        <button
-          onClick={() => resetTimer()}
-          className="p-3 rounded-xl border border-blue-500/20 text-slate-400 hover:text-white hover:border-blue-500/40 transition-all duration-200 flex-shrink-0"
-        >
-          <RotateCcw size={16} />
-        </button>
-      </div>
+        {/* Main controls */}
+        <div className="flex items-center gap-3 justify-center">
+          {/* Reset */}
+          <button
+            onClick={() => resetTimer()}
+            className="w-12 h-12 flex items-center justify-center rounded-full border border-[rgba(129,140,248,0.15)] text-slate-500 hover:text-slate-200 hover:border-[rgba(129,140,248,0.30)] transition-all duration-200"
+          >
+            <RotateCcw size={16} />
+          </button>
 
-      {!timer.running && !timer.completed && showCustomTimer && (
-        <div className="mb-5 mx-auto max-w-sm rounded-2xl border border-cyan-400/15 bg-[#0d1526] p-4 shadow-[0_0_24px_rgba(34,211,238,0.08)]">
-          <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300 mb-3">
-            Set custom focus time
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            <input
-              type="number"
-              min="1"
-              max="24"
-              value={customHours}
-              onChange={(e) => setCustomHours(e.target.value)}
-              placeholder="Hrs"
-              className="min-w-0 bg-[#111d35] border border-cyan-400/20 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-cyan-300/50"
-            />
-            <input
-              type="number"
-              min="0"
-              max="59"
-              value={customMinutes}
-              onChange={(e) => setCustomMinutes(e.target.value)}
-              placeholder="Min"
-              className="min-w-0 bg-[#111d35] border border-cyan-400/20 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-cyan-300/50"
-            />
-            <input
-              type="number"
-              min="0"
-              max="59"
-              value={customSeconds}
-              onChange={(e) => setCustomSeconds(e.target.value)}
-              placeholder="Sec"
-              className="flex-1 min-w-[7rem] bg-[#111d35] border border-cyan-400/20 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-cyan-300/50"
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 mt-3">
+          {/* Play / Pause / Done */}
+          {!timer.completed ? (
             <button
-              onClick={applyCustomTimer}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-white text-sm font-semibold shadow-[0_0_18px_rgba(59,130,246,0.24)] transition-all duration-200 hover:from-cyan-300 hover:to-blue-400"
+              onClick={toggleRunning}
+              className="flex items-center justify-center gap-2 px-8 py-4 rounded-2xl font-bold text-base text-white transition-all duration-200"
+              style={{
+                background: timer.running
+                  ? "rgba(129,140,248,0.15)"
+                  : "linear-gradient(135deg, #6366f1, #818cf8)",
+                border: timer.running
+                  ? "1px solid rgba(129,140,248,0.3)"
+                  : "none",
+                boxShadow: timer.running
+                  ? "none"
+                  : "0 0 28px rgba(99,102,241,0.45)",
+              }}
             >
-              Apply
+              {timer.running ? <Pause size={20} /> : <Play size={20} />}
+              {timer.running ? "Pause" : "Start"}
             </button>
+          ) : (
             <button
-              onClick={() => setShowCustomTimer(false)}
-              className="px-3 py-2 rounded-xl text-sm text-slate-400 hover:text-white transition-colors duration-200"
+              onClick={onComplete}
+              className="flex items-center gap-2 px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-base transition-all duration-200 shadow-[0_0_24px_rgba(52,211,153,0.4)]"
             >
-              Cancel
+              ✓ Done
             </button>
-          </div>
+          )}
         </div>
-      )}
 
-      {/* Spotify */}
-      <div className="text-center mt-6 px-2">
+        {/* Spotify link */}
         <a
           href="https://spotify.com"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex w-full max-w-[15rem] items-center justify-center gap-2 rounded-2xl border border-cyan-400/25 bg-cyan-400/10 px-4 py-3 text-cyan-200 shadow-[0_0_22px_rgba(34,211,238,0.16)] transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-300/45 hover:bg-cyan-400/15 hover:text-cyan-100"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[rgba(129,140,248,0.12)] text-slate-500 hover:text-slate-300 hover:border-[rgba(129,140,248,0.25)] transition-all duration-200 text-sm"
         >
-          <Headphones size={15} />
-          <span className="text-sm font-semibold">Need a soundtrack?</span>
+          <Headphones size={14} />
+          Need a soundtrack?
         </a>
-        <p className="text-xs text-slate-500 mt-2">
-          lo-fi hits different at 2am
-        </p>
+
       </div>
     </div>
   );
