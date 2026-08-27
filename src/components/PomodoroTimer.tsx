@@ -52,16 +52,38 @@ export function PomodoroTimer({
     return `${secs}s session`;
   }
 
-  function getRandomCompletionMessage() {
-    const fn =
-      COMPLETION_MESSAGES[
-        Math.floor(Math.random() * COMPLETION_MESSAGES.length)
-      ];
-    return fn();
+  const COMPLETION_QUOTE_STORAGE_KEY = "grindmode_completion_quote_queue";
+
+  function getNextCompletionQuote(): string {
+    try {
+      const raw = localStorage.getItem(COMPLETION_QUOTE_STORAGE_KEY);
+      let queue: number[] = raw ? JSON.parse(raw) : [];
+
+      // If queue is empty or invalid, refill with a full shuffled set of all indices
+      if (!Array.isArray(queue) || queue.length === 0) {
+        queue = Array.from({ length: COMPLETION_MESSAGES.length }, (_, i) => i);
+        for (let i = queue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [queue[i], queue[j]] = [queue[j], queue[i]];
+        }
+      }
+
+      const nextIdx = queue.pop() ?? 0;
+      localStorage.setItem(COMPLETION_QUOTE_STORAGE_KEY, JSON.stringify(queue));
+
+      const fn = COMPLETION_MESSAGES[nextIdx];
+      return fn ? fn() : COMPLETION_MESSAGES[0]();
+    } catch {
+      const fn =
+        COMPLETION_MESSAGES[
+          Math.floor(Math.random() * COMPLETION_MESSAGES.length)
+        ];
+      return fn ? fn() : "";
+    }
   }
 
   function handleNextCompletionQuote() {
-    setCompletionMsg(getRandomCompletionMessage());
+    setCompletionMsg(getNextCompletionQuote());
   }
 
   useEffect(() => {
@@ -85,7 +107,7 @@ export function PomodoroTimer({
           endsAt: null,
         });
         playPing();
-        setCompletionMsg(getRandomCompletionMessage());
+        setCompletionMsg(getNextCompletionQuote());
         return;
       }
 
