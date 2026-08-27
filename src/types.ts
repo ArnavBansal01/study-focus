@@ -7,20 +7,30 @@ export interface Topic {
   revised?: boolean;
 }
 
+export interface ChecklistItem {
+  id: string;
+  name: string;
+  done: boolean;
+}
+
 export interface Exam {
   id: string;
   name: string;
   day: string;
   color: string;
   topics: Topic[];
+  checklist?: ChecklistItem[];
+  resetChecklistDaily?: boolean;
 }
 
 export interface RevisionReminder {
+  id: string; // unique ID
   examId: string;
   topicId: string;
   topicName: string;
   examName: string;
-  dueDate: string; // ISO date string
+  dueDate: string; // ISO date-time string
+  isDateOnly?: boolean; // true if set for date (fires at midnight)
 }
 
 export interface DailyGoal {

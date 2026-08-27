@@ -177,35 +177,70 @@ export default function App() {
     }));
   }
 
-  function handleSetReminder(examId: string, topic: Topic, days: number) {
-    const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + days);
+  function handleAddReminder(
+    examId: string,
+    topicId: string,
+    dueDate: string,
+    isDateOnly: boolean
+  ) {
     const exam = state.exams.find((e) => e.id === examId)!;
+    const topic = exam.topics.find((t) => t.id === topicId)!;
     const reminder: RevisionReminder = {
+      id: `rem-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       examId,
-      topicId: topic.id,
+      topicId,
       topicName: topic.name,
       examName: exam.name,
-      dueDate: dueDate.toISOString(),
+      dueDate,
+      isDateOnly,
     };
     updateState((s) => ({
       ...s,
-      reminders: [
-        ...s.reminders.filter(
-          (r) => !(r.examId === examId && r.topicId === topic.id),
-        ),
-        reminder,
-      ],
+      reminders: [...(s.reminders ?? []), reminder],
     }));
   }
 
-  function handleDismissReminder(reminder: RevisionReminder) {
+  function handleDeleteReminder(reminderId: string) {
     updateState((s) => ({
       ...s,
-      reminders: s.reminders.filter(
-        (r) =>
-          !(r.examId === reminder.examId && r.topicId === reminder.topicId),
+      reminders: (s.reminders ?? []).filter((r) => r.id !== reminderId),
+    }));
+  }
+
+  function handleEditReminder(
+    reminderId: string,
+    newDueDate: string,
+    isDateOnly: boolean
+  ) {
+    updateState((s) => ({
+      ...s,
+      reminders: (s.reminders ?? []).map((r) =>
+        r.id === reminderId ? { ...r, dueDate: newDueDate, isDateOnly } : r
       ),
+    }));
+  }
+
+  function handleSnoozeReminder(
+    reminderId: string,
+    snoozeHours?: number,
+    snoozeDays?: number
+  ) {
+    updateState((s) => ({
+      ...s,
+      reminders: (s.reminders ?? []).map((r) => {
+        if (r.id !== reminderId) return r;
+        const newDate = new Date(r.dueDate);
+        let isDateOnly = r.isDateOnly;
+
+        if (snoozeHours) {
+          newDate.setHours(newDate.getHours() + snoozeHours);
+          isDateOnly = false;
+        } else if (snoozeDays) {
+          newDate.setDate(newDate.getDate() + snoozeDays);
+        }
+
+        return { ...r, dueDate: newDate.toISOString(), isDateOnly };
+      }),
     }));
   }
 
@@ -223,7 +258,18 @@ export default function App() {
     const id = `exam-${Date.now()}`;
     updateState((s) => ({
       ...s,
-      exams: [...s.exams, { id, name, day, color, topics: [] }],
+      exams: [
+        ...s.exams,
+        {
+          id,
+          name,
+          day,
+          color,
+          topics: [],
+          checklist: [],
+          resetChecklistDaily: false,
+        },
+      ],
     }));
     setShowAddExamModal(false);
   }
@@ -254,6 +300,14 @@ export default function App() {
     });
   }, []);
 
+  // Show a fresh quote whenever the dashboard is opened, including after a reload.
+  // The stored queue still prevents repeats until every quote has been shown.
+  useEffect(() => {
+    if (view === "dashboard") {
+      handleRotateQuote();
+    }
+  }, [view, handleRotateQuote]);
+
   function handleToggleDailyGoal(id: string) {
     updateState((s) => ({
       ...s,
@@ -275,6 +329,60 @@ export default function App() {
     updateState((s) => ({
       ...s,
       dailyGoals: (s.dailyGoals ?? []).filter((g) => g.id !== id),
+    }));
+  }
+
+  function handleToggleChecklistItem(examId: string, itemId: string) {
+    updateState((s) => ({
+      ...s,
+      exams: s.exams.map((e) =>
+        e.id === examId
+          ? {
+              ...e,
+              checklist: (e.checklist ?? []).map((item) =>
+                item.id === itemId ? { ...item, done: !item.done } : item
+              ),
+            }
+          : e
+      ),
+    }));
+  }
+
+  function handleAddChecklistItem(examId: string, name: string) {
+    const id = `ci-${Date.now()}`;
+    updateState((s) => ({
+      ...s,
+      exams: s.exams.map((e) =>
+        e.id === examId
+          ? {
+              ...e,
+              checklist: [...(e.checklist ?? []), { id, name, done: false }],
+            }
+          : e
+      ),
+    }));
+  }
+
+  function handleDeleteChecklistItem(examId: string, itemId: string) {
+    updateState((s) => ({
+      ...s,
+      exams: s.exams.map((e) =>
+        e.id === examId
+          ? {
+              ...e,
+              checklist: (e.checklist ?? []).filter((item) => item.id !== itemId),
+            }
+          : e
+      ),
+    }));
+  }
+
+  function handleToggleResetChecklistDaily(examId: string, enabled: boolean) {
+    updateState((s) => ({
+      ...s,
+      exams: s.exams.map((e) =>
+        e.id === examId ? { ...e, resetChecklistDaily: enabled } : e
+      ),
     }));
   }
 
@@ -365,7 +473,8 @@ export default function App() {
               setActiveExamId(id);
               setView("exam");
             }}
-            onDismissReminder={handleDismissReminder}
+            onDismissReminder={handleDeleteReminder}
+            onSnoozeReminder={handleSnoozeReminder}
             onPepTap={() => setPepMessage("You've got this")}
             onMoodChange={handleMoodChange}
             onToggleDailyGoal={handleToggleDailyGoal}
@@ -394,11 +503,24 @@ export default function App() {
               handleDeleteTopic(activeExam.id, topicId)
             }
             onStartTimer={(topic) => handleStartTimer(activeExam.id, topic)}
-            onSetReminder={(topic, days) =>
-              handleSetReminder(activeExam.id, topic, days)
-            }
             reminders={state.reminders}
+            onAddReminder={handleAddReminder}
+            onDeleteReminder={handleDeleteReminder}
+            onEditReminder={handleEditReminder}
+            onSnoozeReminder={handleSnoozeReminder}
             onEditExam={() => setEditingExamId(activeExam.id)}
+            onToggleChecklistItem={(itemId) =>
+              handleToggleChecklistItem(activeExam.id, itemId)
+            }
+            onAddChecklistItem={(name) =>
+              handleAddChecklistItem(activeExam.id, name)
+            }
+            onDeleteChecklistItem={(itemId) =>
+              handleDeleteChecklistItem(activeExam.id, itemId)
+            }
+            onToggleResetChecklistDaily={(enabled) =>
+              handleToggleResetChecklistDaily(activeExam.id, enabled)
+            }
           />
         )}
 
@@ -583,7 +705,8 @@ interface DashboardViewProps {
   prevLastOpened: string;
   pepMessage: string;
   onOpenExam: (id: string) => void;
-  onDismissReminder: (r: RevisionReminder) => void;
+  onDismissReminder: (id: string) => void;
+  onSnoozeReminder: (id: string, hours?: number, days?: number) => void;
   onPepTap: () => void;
   onMoodChange: (mood: string) => void;
   onToggleDailyGoal: (id: string) => void;
@@ -601,6 +724,7 @@ function DashboardView({
   pepMessage,
   onOpenExam,
   onDismissReminder,
+  onSnoozeReminder,
   onPepTap,
   onMoodChange,
   onToggleDailyGoal,
@@ -615,7 +739,11 @@ function DashboardView({
   return (
     <div className="min-w-0">
       {/* Revision banners */}
-      <RevisionBanner reminders={dueReminders} onDismiss={onDismissReminder} />
+      <RevisionBanner
+        reminders={dueReminders}
+        onDismiss={onDismissReminder}
+        onSnooze={onSnoozeReminder}
+      />
 
       {/* War room stats */}
       <WarRoomStats exams={state.exams} />

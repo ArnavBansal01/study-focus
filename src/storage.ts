@@ -27,7 +27,8 @@ export function loadState(): AppState {
     let completedDailyMission = parsed.completedDailyMission ?? false;
     let lastMissionResetDate = parsed.lastMissionResetDate ?? defaults.lastMissionResetDate;
 
-    if (lastMissionResetDate !== todayStr) {
+    const isNewDay = lastMissionResetDate !== todayStr;
+    if (isNewDay) {
       dailyGoals = dailyGoals.map((g) => ({ ...g, done: false }));
       completedDailyMission = false;
       lastMissionResetDate = todayStr;
@@ -63,12 +64,31 @@ export function loadState(): AppState {
           day = ""; // Exam date has passed, reset to empty
         }
       }
-      return { ...exam, day };
+      
+      let checklist = exam.checklist ?? [];
+      if (isNewDay && exam.resetChecklistDaily) {
+        checklist = checklist.map((item) => ({ ...item, done: false }));
+      }
+
+      return {
+        ...exam,
+        day,
+        checklist,
+        resetChecklistDaily: exam.resetChecklistDaily ?? false,
+      };
     });
 
     return {
       exams,
-      reminders: parsed.reminders ?? [],
+      reminders: (parsed.reminders ?? []).map((r: any) => ({
+        id: r.id ?? `${r.examId}-${r.topicId}-${Date.now()}-${Math.random()}`,
+        examId: r.examId,
+        topicId: r.topicId,
+        topicName: r.topicName,
+        examName: r.examName,
+        dueDate: r.dueDate,
+        isDateOnly: r.isDateOnly ?? true,
+      })),
       lastOpened: parsed.lastOpened ?? new Date().toISOString(),
       timerState: normalizeTimerState(parsed.timerState ?? null),
       dailyGoals,
@@ -128,12 +148,19 @@ function normalizeTimerState(timerState: TimerState | null): TimerState | null {
 export function getDueReminders(
   reminders: RevisionReminder[],
 ): RevisionReminder[] {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const now = new Date();
+  const todayMidnight = new Date();
+  todayMidnight.setHours(0, 0, 0, 0);
+
   return reminders.filter((r) => {
     const due = new Date(r.dueDate);
-    due.setHours(0, 0, 0, 0);
-    return due <= today;
+    if (r.isDateOnly) {
+      const dueMidnight = new Date(due);
+      dueMidnight.setHours(0, 0, 0, 0);
+      return dueMidnight <= todayMidnight;
+    } else {
+      return due <= now;
+    }
   });
 }
 
@@ -144,6 +171,55 @@ export function getOverdueDays(dueDate: string): number {
   due.setHours(0, 0, 0, 0);
   const diff = today.getTime() - due.getTime();
   return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
+}
+
+export function getReminderStatusLabel(dueDate: string, isDateOnly?: boolean): string {
+  const now = new Date();
+  const due = new Date(dueDate);
+
+  if (isDateOnly) {
+    const todayMidnight = new Date();
+    todayMidnight.setHours(0, 0, 0, 0);
+    const dueMidnight = new Date(due);
+    dueMidnight.setHours(0, 0, 0, 0);
+
+    const diffTime = todayMidnight.getTime() - dueMidnight.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) {
+      const absDays = Math.abs(diffDays);
+      return `due in ${absDays} day${absDays !== 1 ? "s" : ""}`;
+    } else if (diffDays === 0) {
+      return "due today";
+    } else {
+      return `overdue by ${diffDays} day${diffDays !== 1 ? "s" : ""}`;
+    }
+  } else {
+    const diffMs = now.getTime() - due.getTime();
+    if (diffMs < 0) {
+      const diffMins = Math.ceil(Math.abs(diffMs) / (1000 * 60));
+      if (diffMins < 60) {
+        return `due in ${diffMins} min${diffMins !== 1 ? "s" : ""}`;
+      }
+      const diffHours = Math.ceil(diffMins / 60);
+      if (diffHours < 24) {
+        return `due in ${diffHours} hr${diffHours !== 1 ? "s" : ""}`;
+      }
+      const diffDays = Math.ceil(diffHours / 24);
+      return `due in ${diffDays} day${diffDays !== 1 ? "s" : ""}`;
+    } else {
+      const diffMins = Math.floor(diffMs / (1000 * 60));
+      if (diffMins < 60) {
+        return `overdue by ${diffMins} min${diffMins !== 1 ? "s" : ""}`;
+      }
+      const diffHours = Math.floor(diffMins / 60);
+      if (diffHours < 24) {
+        return `overdue by ${diffHours} hr${diffHours !== 1 ? "s" : ""}`;
+      }
+      const diffDays = Math.floor(diffHours / 24);
+      return `overdue by ${diffDays} day${diffDays !== 1 ? "s" : ""}`;
+    }
+  }
 }
 
 export function getLastOpenedLabel(lastOpened: string): string {
