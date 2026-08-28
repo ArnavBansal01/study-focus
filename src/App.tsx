@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
 import { Loader2, MessageCircle, Sparkles, Zap, Plus } from "lucide-react";
+import { Analytics } from "@vercel/analytics/react";
 import { ExamCard } from "./components/ExamCard";
 import { TopicView } from "./components/TopicView";
 import { PomodoroTimer } from "./components/PomodoroTimer";
@@ -582,6 +583,7 @@ export default function App() {
       {showSparkles && (
         <SparkleShower key={sparkleKey} onComplete={() => setShowSparkles(false)} />
       )}
+      <Analytics />
     </div>
   );
 }
